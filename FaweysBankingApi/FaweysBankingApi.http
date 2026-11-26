@@ -1,0 +1,6 @@
+@FaweysBankingApi_HostAddress = http://localhost:5196
+
+GET {{FaweysBankingApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
