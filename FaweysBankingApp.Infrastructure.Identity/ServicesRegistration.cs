@@ -1,6 +1,120 @@
-﻿namespace FaweysBankingApp.Infrastructure.Identity
+﻿using FaweysBankingApp.Infrastructure.Identity.Contexts;
+using FaweysBankingApp.Infrastructure.Identity.Entities;
+using FaweysBankingApp.Infrastructure.Identity.Seeds;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
+
+namespace FaweysBankingApp.Infrastructure.Identity
 {
     public static class ServicesRegistration
     {
+        public static void AddIdentityForWebApp(this IServiceCollection services, IConfiguration config)
+        {
+            GeneralConfiguration(services, config);
+
+            services.AddIdentity<AppUser, IdentityRole>()
+                .AddEntityFrameworkStores<IdentityContext>()
+                .AddDefaultTokenProviders();
+
+            services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+                options.SlidingExpiration = true;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var userManager = context.HttpContext.RequestServices
+                        .GetRequiredService<UserManager<AppUser>>();
+
+                    var user = context.Principal is null
+                        ? null
+                        : await userManager.GetUserAsync(context.Principal);
+
+                    var stampClaimType = userManager.Options.ClaimsIdentity.SecurityStampClaimType;
+                    var stampInCookie = context.Principal?.FindFirstValue(stampClaimType);
+
+                    if (user is null || !user.IsActive ||
+                        !string.Equals(user.SecurityStamp, stampInCookie, StringComparison.Ordinal))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                    }
+                };
+            });
+
+        }
+        public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)
+        { GeneralConfiguration(services, config); }
+        public static async Task<(string AdminId, string ClientId, string CommerceUserId)> RunIdentitySeedAsync(this IServiceProvider service)
+        {
+            using var scope = service.CreateScope();
+            var servicesProvider = scope.ServiceProvider;
+
+            var userManager = servicesProvider.GetRequiredService<UserManager<AppUser>>();
+            var roleManager = servicesProvider.GetRequiredService<RoleManager<IdentityRole>>();
+
+            await DefaultRoles.SeedAsync(roleManager);
+            await DefaultAdmin.SeedAsync(userManager);
+            await DefaultCashier.SeedAsync(userManager);
+            await DefaultClient.SeedAsync(userManager);
+            await DefaultCommerce.SeedAsync(userManager);
+
+            var admin = await userManager.FindByNameAsync("admin");
+            var client = await userManager.FindByNameAsync("cliente");
+            var commerce = await userManager.FindByNameAsync("commerce01");
+
+            return (admin!.Id, client!.Id, commerce!.Id);
+        }
+
+        #region Private methods
+        private static void GeneralConfiguration(IServiceCollection services, IConfiguration config)
+        {
+            #region Contexts
+            if (config.GetValue<bool>("UseInMemoryDatabase"))
+            {
+                services.AddDbContext<IdentityContext>(opt =>
+                                              opt.UseInMemoryDatabase("IdentityTestDb"));
+            }
+            else
+            {
+                var connectionString = config.GetConnectionString("IdentityConnection");
+                if (string.IsNullOrWhiteSpace(connectionString))
+                {
+                    throw new InvalidOperationException("IdentityConnection is not configured.");
+                }
+
+                services.AddDbContext<IdentityContext>(
+
+                    (serviceProvider, opt) =>
+                    {
+                        // opt.EnableSensitiveDataLogging();
+                        opt.UseSqlServer(connectionString,
+                        m => m.MigrationsAssembly(typeof(IdentityContext).Assembly.FullName));
+                    }
+                );
+            }
+            #endregion
+
+            services.Configure<IdentityOptions>(opt =>
+            {
+                opt.Password.RequiredLength = 8;
+                opt.Password.RequireDigit = true;
+                opt.Password.RequireNonAlphanumeric = true;
+                opt.Password.RequireLowercase = true;
+                opt.Password.RequireUppercase = true;
+
+                opt.User.RequireUniqueEmail = true;
+            });
+        }
+        #endregion
     }
 }

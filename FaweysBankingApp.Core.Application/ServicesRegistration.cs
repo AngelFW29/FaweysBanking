@@ -5,12 +5,10 @@ namespace FaweysBankingApp.Core.Application
 {
     public static class ServicesRegistration
     {
-        public static void AddApplicationLayerIoc(this IServiceCollection services)
+        public static void AddApplicationLayer(this IServiceCollection services)
         {
             // Configuration automapper
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
-
-            // Services IOC
         }
     }
 }
