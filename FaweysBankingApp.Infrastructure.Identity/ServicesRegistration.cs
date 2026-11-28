@@ -116,6 +116,8 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
                 opt.User.RequireUniqueEmail = true;
             });
+
+            services.AddScoped<IUserLookupService, UserLookupService>();
         }
         #endregion
     }
