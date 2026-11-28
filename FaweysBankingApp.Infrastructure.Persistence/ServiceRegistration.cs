@@ -1,4 +1,6 @@
-﻿using FaweysBankingApp.Infrastructure.Persistence.Contexts;
+﻿using FaweysBankingApp.Core.Domain.Interfaces;
+using FaweysBankingApp.Infrastructure.Persistence.Repositories;
+using FaweysBankingApp.Infrastructure.Persistence.Contexts;
 using FaweysBankingApp.Infrastructure.Persistence.Seeds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +38,8 @@ namespace FaweysBankingApp.Infrastructure.Persistence
                 );
             }
             #endregion
+            services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+            services.AddScoped<IUnitOfWork, UnitOfWork>();
         }
 
         public static async Task RunPersistenceSeedAsync(this IServiceProvider service,

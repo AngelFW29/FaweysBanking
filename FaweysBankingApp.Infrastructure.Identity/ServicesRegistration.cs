@@ -1,4 +1,6 @@
-﻿using FaweysBankingApp.Infrastructure.Identity.Contexts;
+﻿using FaweysBankingApp.Core.Application.Interfaces;
+using FaweysBankingApp.Infrastructure.Identity.Services;
+using FaweysBankingApp.Infrastructure.Identity.Contexts;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
 using FaweysBankingApp.Infrastructure.Identity.Seeds;
 using Microsoft.AspNetCore.Authentication;
