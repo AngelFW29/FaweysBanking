@@ -1,6 +1,8 @@
-﻿using FaweysBankingApp.Infrastructure.Identity.Contexts;
+﻿using FaweysBankingApp.Core.Application.Interfaces;
+using FaweysBankingApp.Infrastructure.Identity.Contexts;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
 using FaweysBankingApp.Infrastructure.Identity.Seeds;
+using FaweysBankingApp.Infrastructure.Identity.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +53,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
                 };
             });
 
+            services.AddScoped<IWebAccountService, AccountServiceForWebApp>();
         }
         public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)
         { GeneralConfiguration(services, config); }
