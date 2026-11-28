@@ -53,6 +53,8 @@ namespace FaweysBankingApp.Infrastructure.Identity
                 };
             });
 
+            services.AddScoped<IUserLookupService, UserLookupService>();
+            services.AddScoped<IWebAccountService, AccountServiceForWebApp>();
         }
         public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)
         { GeneralConfiguration(services, config); }
@@ -116,8 +118,6 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
                 opt.User.RequireUniqueEmail = true;
             });
-
-            services.AddScoped<IUserLookupService, UserLookupService>();
         }
         #endregion
     }

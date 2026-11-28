@@ -1,0 +1,26 @@
+﻿@{
+	ViewData["Title"] = "Acceso denegado";
+}
+
+<div class="d-flex justify-content-center align-items-center app-access-denied-wrapper">
+	<div class="card app-access-denied-card border-0 shadow-sm text-center">
+		<div class="card-body p-5">
+
+			<div class="app-access-denied-icon mb-4">
+				<i class="bi bi-shield-lock-fill"></i>
+			</div>
+
+			<h2 class="app-access-denied-title mb-3">Acceso denegado</h2>
+
+			<p class="text-muted mb-4">
+				No posee permisos para acceder a esta sección. Su usuario no cuenta con el rol necesario para ver esta funcionalidad.
+			</p>
+
+			<a href="@ViewData["HomeUrl"]"
+			   class="btn app-access-denied-button">
+				<i class="bi bi-house-door-fill me-2"></i>
+				Volver al inicio
+			</a>
+		</div>
+	</div>
+</div>
