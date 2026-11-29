@@ -12,7 +12,11 @@ public interface IBankingService
     Task<PreviewDto> PreviewWithdrawAsync(CashierAccountRequest r);
     Task<OpResult> WithdrawAsync(CashierAccountRequest r);
 
-    // Transferencias (cliente y cajero)
+    // Pago a tarjeta (cajero y cliente)
+    Task<PreviewDto> PreviewPayCardAsync(PayCardRequest r);   
+    Task<OpResult> PayCardAsync(PayCardRequest r);         
+
+    // Transferencias
     Task<PreviewDto> PreviewTransferAsync(TransferRequest r);
     Task<OpResult> TransferAsync(TransferRequest r);
 }

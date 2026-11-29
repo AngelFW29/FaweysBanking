@@ -129,5 +129,57 @@ namespace FaweysBankingApp.Controllers
                 return View("Withdraw", form);
             }
         }
+   
+    [HttpGet]
+        public IActionResult PayCard() => View(new PayCardFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayCardPreview(PayCardFormModel form)
+        {
+            if (!ModelState.IsValid) return View("PayCard", form);
+            try
+            {
+                var preview = await _banking.PreviewPayCardAsync(new PayCardRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    CardNumber = form.CardNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                ViewBag.Form = form;
+                return View("PayCardPreview", preview);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayCard", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayCardConfirm(PayCardFormModel form)
+        {
+            try
+            {
+                var result = await _banking.PayCardAsync(new PayCardRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    CardNumber = form.CardNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Pago realizado. No se pudo enviar el correo de notificación."
+                    : "Pago realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayCard", form);
+            }
+        }
     }
 }
