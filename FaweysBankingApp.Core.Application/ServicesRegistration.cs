@@ -11,6 +11,7 @@ namespace FaweysBankingApp.Core.Application
         {
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
             services.AddScoped<IBankingService, BankingService>();
+            services.AddScoped<ICashierService, CashierService>();
         }
     }
 }

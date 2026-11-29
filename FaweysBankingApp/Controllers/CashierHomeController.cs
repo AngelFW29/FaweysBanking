@@ -1,4 +1,9 @@
+using System.Security.Claims;
+using FaweysBankingApp.Core.Application.Dtos.Operations;
+using FaweysBankingApp.Core.Application.Exceptions;
+using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
+using FaweysBankingApp.Models.Cashier;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,6 +12,72 @@ namespace FaweysBankingApp.Controllers
     [Authorize(Roles = nameof(Roles.Cajero))]
     public class CashierHomeController : Controller
     {
-        public IActionResult Index() => View();
+        private readonly ICashierService _cashierService;
+        private readonly IBankingService _banking;
+
+        public CashierHomeController(ICashierService cashierService, IBankingService banking)
+        {
+            _cashierService = cashierService;
+            _banking = banking;
+        }
+
+        private string CurrentUserId =>
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+        public async Task<IActionResult> Index()
+        {
+            var dto = await _cashierService.GetHomeAsync(CurrentUserId);
+            return View(dto);
+        }
+
+        [HttpGet]
+        public IActionResult Deposit() => View(new DepositFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DepositPreview(DepositFormModel form)
+        {
+            if (!ModelState.IsValid) return View("Deposit", form);
+            try
+            {
+                var preview = await _banking.PreviewDepositAsync(new CashierAccountRequest
+                {
+                    AccountNumber = form.AccountNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                ViewBag.Form = form;
+                return View("DepositPreview", preview);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Deposit", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DepositConfirm(DepositFormModel form)
+        {
+            try
+            {
+                var result = await _banking.DepositAsync(new CashierAccountRequest
+                {
+                    AccountNumber = form.AccountNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Depósito realizado. No se pudo enviar el correo de notificación."
+                    : "Depósito realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Deposit", form);
+            }
+        }
     }
 }

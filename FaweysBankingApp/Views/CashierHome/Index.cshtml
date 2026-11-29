@@ -1,7 +1,19 @@
-﻿@{
-    ViewData["Title"] = "Home Cajero";
+﻿@model FaweysBankingApp.Core.Application.Dtos.Cashier.CashierHomeDto
+@{ ViewData["Title"] = "Home del cajero"; }
+
+<h1>Hola, cajero</h1>
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome Cajero</h1>
+<div class="row mt-4">
+    <div class="col-md-3"><div class="card p-3"><h5>Transacciones hoy</h5><h2>@Model.TransactionsToday</h2></div></div>
+    <div class="col-md-3"><div class="card p-3"><h5>Pagos hoy</h5><h2>@Model.PaymentsToday</h2></div></div>
+    <div class="col-md-3"><div class="card p-3"><h5>Depósitos hoy</h5><h2>@Model.DepositsToday</h2></div></div>
+    <div class="col-md-3"><div class="card p-3"><h5>Retiros hoy</h5><h2>@Model.WithdrawalsToday</h2></div></div>
+</div>
+
+<div class="mt-4">
+    <a class="btn btn-primary" asp-action="Deposit">Nuevo depósito</a>
 </div>
