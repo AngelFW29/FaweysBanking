@@ -79,5 +79,55 @@ namespace FaweysBankingApp.Controllers
                 return View("Deposit", form);
             }
         }
+
+        [HttpGet]
+        public IActionResult Withdraw() => View(new WithdrawFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> WithdrawPreview(WithdrawFormModel form)
+        {
+            if (!ModelState.IsValid) return View("Withdraw", form);
+            try
+            {
+                var preview = await _banking.PreviewWithdrawAsync(new CashierAccountRequest
+                {
+                    AccountNumber = form.AccountNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                ViewBag.Form = form;
+                return View("WithdrawPreview", preview);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Withdraw", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> WithdrawConfirm(WithdrawFormModel form)
+        {
+            try
+            {
+                var result = await _banking.WithdrawAsync(new CashierAccountRequest
+                {
+                    AccountNumber = form.AccountNumber,
+                    Amount = form.Amount,
+                    CashierId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Retiro realizado. No se pudo enviar el correo de notificación."
+                    : "Retiro realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Withdraw", form);
+            }
+        }
     }
 }

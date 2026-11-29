@@ -1,5 +1,7 @@
 ﻿@model FaweysBankingApp.Core.Application.Dtos.Cashier.CashierHomeDto
-@{ ViewData["Title"] = "Home del cajero"; }
+@{
+    ViewData["Title"] = "Home del cajero";
+}
 
 <h1>Hola, cajero</h1>
 @if (TempData["Ok"] is string ok)
@@ -16,4 +18,6 @@
 
 <div class="mt-4">
     <a class="btn btn-primary" asp-action="Deposit">Nuevo depósito</a>
+    <a class="btn btn-primary" asp-action="Deposit">Nuevo depósito</a>
+    <a class="btn btn-warning" asp-action="Withdraw">Nuevo retiro</a>
 </div>

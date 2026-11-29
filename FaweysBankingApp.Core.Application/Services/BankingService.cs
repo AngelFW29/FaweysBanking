@@ -90,7 +90,29 @@ public class BankingService : IBankingService
     {
         var account = await GetActiveAccountOrThrowAsync(r.AccountNumber, "origen");
         if (r.Amount <= 0) throw new BusinessException("El monto a retirar debe ser mayor que cero.");
-        if (account.Balance < r.Amount) throw new BusinessException("El monto excede el saldo disponible de la cuenta.");
+
+        if (account.Balance < r.Amount)
+        {
+            var rejectedAmount = Math.Round(r.Amount, 2);
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = rejectedAmount,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.Withdrawal,
+                Origin = account.AccountNumber,
+                Beneficiary = account.AccountNumber,
+                ResponsibleUserId = r.CashierId,
+                SavingsAccountId = account.Id
+            });
+            await _uow.SaveChangesAsync();
+
+            _logger.LogWarning("Retiro rechazado por saldo insuficiente ****{Last4} monto {Amount} cajero {Cashier}",
+                account.AccountNumber[^4..], rejectedAmount, r.CashierId);
+
+            throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
+
         var fullName = await _userLookup.GetFullNameAsync(account.ClientId) ?? account.ClientId;
         return new PreviewDto
         {
@@ -98,8 +120,8 @@ public class BankingService : IBankingService
             Lines =
             [
                 new("Titular de la cuenta", fullName),
-                new("Número de cuenta origen", account.AccountNumber),
-                new("Monto a retirar", $"RD${r.Amount:N2}")
+            new("Número de cuenta origen", account.AccountNumber),
+            new("Monto a retirar", $"RD${r.Amount:N2}")
             ]
         };
     }
