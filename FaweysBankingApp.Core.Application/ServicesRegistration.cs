@@ -9,7 +9,6 @@ namespace FaweysBankingApp.Core.Application
     {
         public static void AddApplicationLayer(this IServiceCollection services)
         {
-            // Configuration automapper
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
             services.AddScoped<IProductNumberGenerator, ProductNumberGenerator>();
