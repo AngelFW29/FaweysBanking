@@ -11,7 +11,6 @@ builder.Services.AddControllers();
 
 // Registrar capas
 builder.Services.AddPersistenceLayer(builder.Configuration);
-builder.Services.AddIdentityForWebApp(builder.Configuration);
 builder.Services.AddIdentityForWebApi(builder.Configuration);
 builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddApplicationLayer();

@@ -67,6 +67,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             services.AddScoped<IUserQueryService, UserQueryService>();
             #endregion
 
+            services.AddScoped<IWebAccountService, AccountServiceForWebApp>();
         }
         public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)
         { GeneralConfiguration(services, config); }

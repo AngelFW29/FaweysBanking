@@ -11,13 +11,11 @@ builder.Services.AddControllersWithViews();
 // Registrar capas
 builder.Services.AddPersistenceLayer(builder.Configuration);
 builder.Services.AddIdentityForWebApp(builder.Configuration);
-builder.Services.AddIdentityForWebApi(builder.Configuration); 
 builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddApplicationLayer();
 
 
 var app = builder.Build();
-await app.Services.RunIdentitySeedAsync();
 
 var (adminId, clientId, commerceUserId) = await app.Services.RunIdentitySeedAsync();
 await app.Services.RunPersistenceSeedAsync(adminId, clientId, commerceUserId);
@@ -42,7 +40,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Account}/{action=Login}/{id?}")
     .WithStaticAssets();
 
 app.Run();
