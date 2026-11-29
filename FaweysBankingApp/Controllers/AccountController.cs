@@ -1,5 +1,6 @@
 using AutoMapper;
 using FaweysBankingApp.Core.Application.Dtos.User;
+using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Application.ViewModels.User;
 using FaweysBankingApp.Core.Domain.Common.Enums;
@@ -69,6 +70,13 @@ namespace FaweysBankingApp.Controllers
             ViewData["HomeUrl"] = role is null ? Url.Action(nameof(Login)) : GetRoleHomeUrl(role.Value);
             return View();
         }
+        public async Task<IActionResult> Activate(string? token)
+        {
+            var result = await _accountService.ActivateAccountAsync(token ?? string.Empty);
+
+            TempData[result.Succeeded ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(Login));
+        }       
 
         #region Methods private
         private Roles? GetCurrentRole()

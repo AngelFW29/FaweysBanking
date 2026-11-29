@@ -4,42 +4,59 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h2 class="h4 mb-4 text-center">Iniciar sesión</h2>
+	<div class="col-md-5">
+		<div class="card shadow-sm">
+			<div class="card-body p-4">
+				<h2 class="h4 mb-4 text-center">Iniciar sesión</h2>
 
-                @if (ViewData["WarningMessage"] is string warningMessage)
-                {
-                    <div class="alert alert-warning">@warningMessage</div>
-                }
+				@if (ViewData["WarningMessage"] is string warningMessage)
+				{
+					<div class="alert alert-warning">
+						@warningMessage
+						<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+					</div>
+				}
+				@if (TempData["SuccessMessage"] is string successMessage)
+				{
+					<div class="alert alert-success">
+						@successMessage
+						<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+					</div>
+				}
+				@if (TempData["ErrorMessage"] is string errorMessage)
+				{
+					<div class="alert alert-danger">
+						@errorMessage
+						<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+					</div>
+				}
 
-                <form asp-action="Login" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+				<form asp-action="Login" method="post">
+					<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-                    <div class="mb-3">
-                        <label asp-for="UserName" class="form-label"></label>
-                        <input asp-for="UserName" class="form-control" autocomplete="username" />
-                        <span asp-validation-for="UserName" class="text-danger"></span>
-                    </div>
+					<div class="mb-3">
+						<label asp-for="UserName" class="form-label"></label>
+						<input asp-for="UserName" class="form-control" autocomplete="username" />
+						<span asp-validation-for="UserName" class="text-danger"></span>
+					</div>
 
-                    <div class="mb-3">
-                        <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
-                        <span asp-validation-for="Password" class="text-danger"></span>
-                    </div>
+					<div class="mb-3">
+						<label asp-for="Password" class="form-label"></label>
+						<input asp-for="Password" class="form-control" autocomplete="current-password" />
+						<span asp-validation-for="Password" class="text-danger"></span>
+					</div>
 
-                    <button type="submit" class="btn btn-primary w-100">Iniciar sesión</button>
-                </form>
+					<button type="submit" class="btn btn-primary w-100">Iniciar sesión</button>
+				</form>
 
-                <div class="text-center mt-3">
-                    <a asp-action="ForgotPassword">Restablecer contraseña</a>
-                </div>
-            </div>
-        </div>
-    </div>
+				<div class="text-center mt-3">
+					<a asp-action="ForgotPassword">Restablecer contraseña</a>
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+	<partial name="_ValidationScriptsPartial" />
 }

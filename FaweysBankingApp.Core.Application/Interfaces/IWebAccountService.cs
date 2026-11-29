@@ -2,7 +2,7 @@
 
 namespace FaweysBankingApp.Core.Application.Interfaces
 {
-    public interface IWebAccountService
+    public interface IWebAccountService : IAccountService
     {
         Task<LoginResultDto> LoginAsync(LoginDto dto, CancellationToken cancellationToken = default);
         Task LogoutAsync();
