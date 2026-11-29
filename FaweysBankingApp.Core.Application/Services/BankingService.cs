@@ -563,7 +563,7 @@ public class BankingService : IBankingService
         {
             var email = await _userLookup.GetEmailAsync(clientId);
             if (string.IsNullOrWhiteSpace(email)) return true;
-            return await _emailService.TrySendAsync(email, subject, body);
+            return await _emailService.SendAsync(email, subject, body);
         }
         catch (Exception ex)
         {
