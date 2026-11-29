@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FaweysBankingApp.Core.Application.Interfaces;
+using FaweysBankingApp.Core.Application.Services;
+using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 
 namespace FaweysBankingApp.Core.Application
@@ -9,6 +11,9 @@ namespace FaweysBankingApp.Core.Application
         {
             // Configuration automapper
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
+
+            services.AddScoped<IProductNumberGenerator, ProductNumberGenerator>();
+            services.AddScoped<ISavingsService, SavingsService>();
         }
     }
 }

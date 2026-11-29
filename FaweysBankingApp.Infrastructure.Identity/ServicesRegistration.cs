@@ -1,6 +1,8 @@
-﻿using FaweysBankingApp.Infrastructure.Identity.Contexts;
+﻿using FaweysBankingApp.Core.Application.Interfaces;
+using FaweysBankingApp.Infrastructure.Identity.Contexts;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
 using FaweysBankingApp.Infrastructure.Identity.Seeds;
+using FaweysBankingApp.Infrastructure.Identity.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -50,6 +52,20 @@ namespace FaweysBankingApp.Infrastructure.Identity
                     }
                 };
             });
+            services.Configure<IdentityOptions>(opt =>
+            {
+                opt.Password.RequiredLength = 8;
+                opt.Password.RequireDigit = true;
+                opt.Password.RequireNonAlphanumeric = true;
+                opt.Password.RequireLowercase = true;
+                opt.Password.RequireUppercase = true;
+
+                opt.User.RequireUniqueEmail = true;
+            });
+
+            #region Services
+            services.AddScoped<IUserQueryService, UserQueryService>();
+            #endregion
 
         }
         public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)

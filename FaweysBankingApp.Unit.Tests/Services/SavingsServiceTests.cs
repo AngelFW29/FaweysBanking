@@ -1,0 +1,454 @@
+﻿using AutoMapper;
+using FaweysBankingApp.Core.Application.Common;
+using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
+using FaweysBankingApp.Core.Application.Exceptions;
+using FaweysBankingApp.Core.Application.Interfaces;
+using FaweysBankingApp.Core.Application.Services;
+using FaweysBankingApp.Core.Domain.Common;
+using FaweysBankingApp.Core.Domain.Common.Enums;
+using FaweysBankingApp.Core.Domain.Entities;
+using FaweysBankingApp.Core.Domain.Interfaces;
+using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using Moq;
+
+namespace FaweysBankingApp.Unit.Tests.Services
+{
+    public sealed class SavingsServiceTests
+    {
+        private sealed class Harness
+        {
+            public Mock<ISavingsAccountRepository> Repo { get; } = new();
+            public Mock<IGenericRepository<Loan>> Loans { get; } = new();
+            public Mock<IGenericRepository<LoanInstallment>> Installments { get; } = new();
+            public Mock<IGenericRepository<CreditCard>> Cards { get; } = new();
+            public Mock<IUnitOfWork> UnitOfWork { get; } = new();
+            public Mock<IUserQueryService> Users { get; } = new();
+            public Mock<ICurrentUserService> CurrentUser { get; } = new();
+            public Mock<IProductNumberGenerator> Numbers { get; } = new();
+            public Mock<IMapper> Mapper { get; } = CreateMapperMock();
+
+            public SavingsService Sut { get; }
+
+            public Harness()
+            {
+                CurrentUser.SetupGet(current => current.UserId).Returns("admin-1");
+                CurrentUser.SetupGet(current => current.Role).Returns("Administrador");
+                CurrentUser.SetupGet(current => current.CorrelationId).Returns("corr-1");
+
+                UnitOfWork
+                    .Setup(unit => unit.ExecuteInTransactionAsync(It.IsAny<Func<Task>>()))
+                    .Returns<Func<Task>>(action => action());
+
+                UnitOfWork
+                    .Setup(unit => unit.SaveChangesAsync())
+                    .Returns(Task.CompletedTask);
+
+                Sut = new SavingsService(
+                    Repo.Object,
+                    Loans.Object,
+                    Installments.Object,
+                    Cards.Object,
+                    UnitOfWork.Object,
+                    Users.Object,
+                    CurrentUser.Object,
+                    Numbers.Object,
+                    Mapper.Object,
+                    Mock.Of<ILogger<SavingsService>>());
+            }
+        }
+
+        private static Mock<IMapper> CreateMapperMock()
+        {
+            var mapper = new Mock<IMapper>();
+
+            mapper
+                .Setup(m => m.Map<SavingsAccountDto>(It.IsAny<object>()))
+                .Returns<object>(source =>
+                {
+                    var entity = (SavingsAccount)source;
+                    return new SavingsAccountDto
+                    {
+                        Id = entity.Id,
+                        AccountNumber = entity.AccountNumber,
+                        ClientId = entity.ClientId,
+                        Balance = entity.Balance,
+                        Type = entity.Type,
+                        Status = entity.Status,
+                        CreatedAt = entity.CreatedAt
+                    };
+                });
+
+            mapper
+                .Setup(m => m.Map<SavingsAccount>(It.IsAny<object>()))
+                .Returns<object>(source =>
+                {
+                    var dto = (SaveSavingsAccountDto)source;
+                    return new SavingsAccount
+                    {
+                        AccountNumber = string.Empty,
+                        ClientId = dto.ClientId,
+                        Balance = dto.InitialBalance
+                    };
+                });
+
+            return mapper;
+        }
+
+        private static SavingsAccount Account(
+            int id, string clientId, AccountType type, AccountStatus status)
+            => new()
+            {
+                Id = id,
+                AccountNumber = $"1000000{id:00}",
+                ClientId = clientId,
+                Type = type,
+                Status = status,
+                Balance = 100m,
+                CreatedAt = DateTime.UtcNow
+            };
+
+        private static void SetupValidClient(Harness harness, string clientId = "c1", bool isActive = true)
+        {
+            harness.Users
+                .Setup(users => users.GetClientByIdAsync(clientId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ClientSummaryDto
+                {
+                    ClientId = clientId,
+                    FirstName = "Ana",
+                    LastName = "Uno",
+                    IdCard = "001",
+                    Email = "ana@example.com",
+                    IsActive = isActive
+                });
+
+            harness.Repo
+                .Setup(repo => repo.GetActivePrimaryByClientAsync(clientId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Account(1, clientId, AccountType.Primary, AccountStatus.Active));
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_WithoutFilters_UsesActiveAndNormalizesPaging()
+        {
+            var harness = new Harness();
+
+            harness.Repo
+                .Setup(repo => repo.GetPagedAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<AccountStatus?>(),
+                    It.IsAny<AccountType?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PagedResult<SavingsAccount>
+                {
+                    Page = 1,
+                    PageSize = 20,
+                    TotalRecords = 0,
+                    Data = []
+                });
+
+            PagedResult<SavingsAccountDto> result = await harness.Sut.GetPagedAsync(
+                new SavingsAccountFilterDto { Page = 0, PageSize = 100 });
+
+            result.Page.Should().Be(1);
+            result.PageSize.Should().Be(20);
+            harness.Repo.Verify(
+                repo => repo.GetPagedAsync(1, 20, null, AccountStatus.Active, null, false,
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_UnknownIdCard_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+
+            harness.Users
+                .Setup(users => users.GetClientByIdCardAsync("999", It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ClientSummaryDto?)null);
+
+            Func<Task> act = () => harness.Sut.GetPagedAsync(
+                new SavingsAccountFilterDto { IdCard = "999" });
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage("No existe un cliente registrado con esta cédula.");
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_ClientWithoutAccounts_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+
+            harness.Users
+                .Setup(users => users.GetClientByIdCardAsync("001", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ClientSummaryDto { ClientId = "c1", IsActive = true });
+
+            harness.Repo
+                .Setup(repo => repo.ClientHasAccountsAsync("c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+
+            Func<Task> act = () => harness.Sut.GetPagedAsync(
+                new SavingsAccountFilterDto { IdCard = "001" });
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage("Este cliente no tiene cuentas de ahorro registradas.");
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_IdCardWithoutStatus_UsesActiveFirstAndAllStatuses()
+        {
+            var harness = new Harness();
+
+            harness.Users
+                .Setup(users => users.GetClientByIdCardAsync("001", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ClientSummaryDto { ClientId = "c1", IsActive = true });
+
+            harness.Repo
+                .Setup(repo => repo.ClientHasAccountsAsync("c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            harness.Repo
+                .Setup(repo => repo.GetPagedAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<AccountStatus?>(),
+                    It.IsAny<AccountType?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PagedResult<SavingsAccount>
+                {
+                    Page = 1,
+                    PageSize = 20,
+                    TotalRecords = 0,
+                    Data = []
+                });
+
+            await harness.Sut.GetPagedAsync(new SavingsAccountFilterDto { IdCard = "001" });
+
+            harness.Repo.Verify(
+                repo => repo.GetPagedAsync(1, 20, "c1", null, null, true,
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_ExplicitStatus_AppliesFilter()
+        {
+            var harness = new Harness();
+
+            harness.Users
+                .Setup(users => users.GetClientByIdCardAsync("001", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ClientSummaryDto { ClientId = "c1", IsActive = true });
+
+            harness.Repo
+                .Setup(repo => repo.ClientHasAccountsAsync("c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            harness.Repo
+                .Setup(repo => repo.GetPagedAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<AccountStatus?>(),
+                    It.IsAny<AccountType?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PagedResult<SavingsAccount>
+                {
+                    Page = 1,
+                    PageSize = 20,
+                    TotalRecords = 0,
+                    Data = []
+                });
+
+            await harness.Sut.GetPagedAsync(new SavingsAccountFilterDto
+            {
+                IdCard = "001",
+                StatusFilter = SavingsAccountStatusFilter.Cancelled
+            });
+
+            harness.Repo.Verify(
+                repo => repo.GetPagedAsync(1, 20, "c1", AccountStatus.Cancelled, null, false,
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task GetPagedAsync_ResolvesNamesWithSingleCall()
+        {
+            var harness = new Harness();
+
+            harness.Repo
+                .Setup(repo => repo.GetPagedAsync(
+                    It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<AccountStatus?>(),
+                    It.IsAny<AccountType?>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new PagedResult<SavingsAccount>
+                {
+                    Page = 1,
+                    PageSize = 20,
+                    TotalRecords = 2,
+                    Data =
+                    [
+                        Account(1, "c1", AccountType.Primary, AccountStatus.Active),
+                        Account(2, "c2", AccountType.Secondary, AccountStatus.Active)
+                    ]
+                });
+
+            harness.Users
+                .Setup(users => users.GetNamesByIdsAsync(
+                    It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new Dictionary<string, string>
+                {
+                    ["c1"] = "Ana Uno",
+                    ["c2"] = "Luis Dos"
+                });
+
+            PagedResult<SavingsAccountDto> result = await harness.Sut.GetPagedAsync(
+                new SavingsAccountFilterDto());
+
+            result.Data.Should().HaveCount(2);
+            result.Data.Select(dto => dto.ClientFullName)
+                .Should().BeEquivalentTo(["Ana Uno", "Luis Dos"]);
+
+            harness.Users.Verify(
+                users => users.GetNamesByIdsAsync(
+                    It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        [Fact]
+        public async Task ValidateSelectedClientAsync_WithoutClient_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+
+            Func<Task> act = () => harness.Sut.ValidateSelectedClientAsync(null);
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage("Debe seleccionar un cliente para continuar.");
+        }
+
+        [Fact]
+        public async Task ValidateSelectedClientAsync_InactiveClient_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+            SetupValidClient(harness, isActive: false);
+
+            Func<Task> act = () => harness.Sut.ValidateSelectedClientAsync("c1");
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage("Solo se puede asignar cuentas de ahorro a clientes activos.");
+        }
+
+        [Fact]
+        public async Task ValidateSelectedClientAsync_WithoutPrimaryAccount_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+
+            harness.Users
+                .Setup(users => users.GetClientByIdAsync("c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ClientSummaryDto { ClientId = "c1", IsActive = true });
+
+            harness.Repo
+                .Setup(repo => repo.GetActivePrimaryByClientAsync("c1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync((SavingsAccount?)null);
+
+            Func<Task> act = () => harness.Sut.ValidateSelectedClientAsync("c1");
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage(
+                    "El cliente debe tener una cuenta de ahorro principal activa antes de asignarle una cuenta secundaria.");
+        }
+
+        [Fact]
+        public async Task CreateSecondaryAccountAsync_NegativeBalance_ThrowsLiteralMessage()
+        {
+            var harness = new Harness();
+            SetupValidClient(harness);
+
+            Func<Task> act = () => harness.Sut.CreateSecondaryAccountAsync(
+                new SaveSavingsAccountDto { ClientId = "c1", InitialBalance = -1m });
+
+            await act.Should()
+                .ThrowAsync<BusinessException>()
+                .WithMessage("El balance inicial no puede ser negativo.");
+        }
+
+        [Fact]
+        public async Task CreateSecondaryAccountAsync_WithBalance_CreatesAccountAndCreditTransaction()
+        {
+            var harness = new Harness();
+            SetupValidClient(harness);
+
+            harness.Numbers
+                .Setup(generator => generator.GenerateSavingsAccountNumberAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync("123456789");
+
+            SavingsAccount? captured = null;
+            harness.Repo
+                .Setup(repo => repo.AddAsync(It.IsAny<SavingsAccount>(), It.IsAny<CancellationToken>()))
+                .Callback<SavingsAccount, CancellationToken>((account, _) => captured = account)
+                .Returns(Task.CompletedTask);
+
+            SavingsAccountDto result = await harness.Sut.CreateSecondaryAccountAsync(
+                new SaveSavingsAccountDto { ClientId = "c1", InitialBalance = 500m });
+
+            captured.Should().NotBeNull();
+            captured!.AccountNumber.Should().Be("123456789");
+            captured.Type.Should().Be(AccountType.Secondary);
+            captured.Status.Should().Be(AccountStatus.Active);
+            captured.CreatedByUserId.Should().Be("admin-1");
+            captured.Balance.Should().Be(500m);
+
+            captured.Transactions.Should().ContainSingle();
+            Transaction transaction = captured.Transactions.Single();
+            transaction.Amount.Should().Be(500m);
+            transaction.Type.Should().Be(TransactionType.Credit);
+            transaction.Status.Should().Be(TransactionStatus.Approved);
+            transaction.Operation.Should().Be(OperationType.InitialBalance);
+
+            result.ClientFullName.Should().Be("Ana Uno");
+
+            harness.UnitOfWork.Verify(
+                unit => unit.ExecuteInTransactionAsync(It.IsAny<Func<Task>>()), Times.Once);
+            harness.UnitOfWork.Verify(unit => unit.SaveChangesAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task CreateSecondaryAccountAsync_WithZeroBalance_DoesNotCreateTransaction()
+        {
+            var harness = new Harness();
+            SetupValidClient(harness);
+
+            harness.Numbers
+                .Setup(generator => generator.GenerateSavingsAccountNumberAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync("123456789");
+
+            SavingsAccount? captured = null;
+            harness.Repo
+                .Setup(repo => repo.AddAsync(It.IsAny<SavingsAccount>(), It.IsAny<CancellationToken>()))
+                .Callback<SavingsAccount, CancellationToken>((account, _) => captured = account)
+                .Returns(Task.CompletedTask);
+
+            await harness.Sut.CreateSecondaryAccountAsync(
+                new SaveSavingsAccountDto { ClientId = "c1", InitialBalance = 0m });
+
+            captured.Should().NotBeNull();
+            captured!.Transactions.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task CreateSecondaryAccountAsync_WhenPersistFails_DoesNotCommit()
+        {
+            var harness = new Harness();
+            SetupValidClient(harness);
+
+            harness.Numbers
+                .Setup(generator => generator.GenerateSavingsAccountNumberAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync("123456789");
+
+            harness.Repo
+                .Setup(repo => repo.AddAsync(It.IsAny<SavingsAccount>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("boom"));
+
+            Func<Task> act = () => harness.Sut.CreateSecondaryAccountAsync(
+                new SaveSavingsAccountDto { ClientId = "c1", InitialBalance = 10m });
+
+            await act.Should().ThrowAsync<InvalidOperationException>();
+            harness.UnitOfWork.Verify(unit => unit.SaveChangesAsync(), Times.Never);
+        }
+    }
+}

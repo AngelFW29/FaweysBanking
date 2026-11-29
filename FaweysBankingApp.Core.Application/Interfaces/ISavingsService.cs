@@ -1,0 +1,25 @@
+﻿using FaweysBankingApp.Core.Application.Common;
+using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
+
+namespace FaweysBankingApp.Core.Application.Interfaces
+{
+    public interface ISavingsService
+    {
+        Task<PagedResult<SavingsAccountDto>> GetPagedAsync(
+            SavingsAccountFilterDto filter,
+            CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<ClientSelectionDto>> GetSelectableClientsAsync(
+            string? idCardFilter = null,
+            CancellationToken cancellationToken = default);
+
+        Task ValidateSelectedClientAsync(
+            string? clientId,
+            CancellationToken cancellationToken = default);
+
+        Task<SavingsAccountDto> CreateSecondaryAccountAsync(
+            SaveSavingsAccountDto dto,
+            CancellationToken cancellationToken = default);
+    }
+}
