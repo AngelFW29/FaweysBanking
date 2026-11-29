@@ -1,0 +1,21 @@
+﻿@model FaweysBankingApp.Core.Application.Dtos.Operations.PreviewDto
+@{
+    ViewData["Title"] = "Confirmar transacción"; var form = (FaweysBankingApp.Models.Cashier.ThirdPartyFormModel)ViewBag.Form;
+}
+
+<h1>@Model.Message</h1>
+<ul>
+    @foreach (var line in Model.Lines)
+    {
+        <li><strong>@line.Key:</strong> @line.Value</li>
+    }
+</ul>
+
+<form asp-action="ThirdPartyConfirm" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="FromAccount" value="@form.FromAccount" />
+    <input type="hidden" name="ToAccount" value="@form.ToAccount" />
+    <input type="hidden" name="Amount" value="@form.Amount" />
+    <button type="submit" class="btn btn-success">Confirmar</button>
+    <a asp-action="ThirdParty" class="btn btn-secondary">Cancelar</a>
+</form>

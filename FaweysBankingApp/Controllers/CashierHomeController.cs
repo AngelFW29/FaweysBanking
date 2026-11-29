@@ -232,6 +232,60 @@ namespace FaweysBankingApp.Controllers
                 return View("PayLoan", form);
             }
         }
+
+        [HttpGet]
+        public IActionResult ThirdParty() => View(new ThirdPartyFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ThirdPartyPreview(ThirdPartyFormModel form)
+        {
+            if (!ModelState.IsValid) return View("ThirdParty", form);
+            try
+            {
+                var preview = await _banking.PreviewTransferAsync(new TransferRequest
+                {
+                    FromAccount = form.FromAccount,
+                    ToAccount = form.ToAccount,
+                    Amount = form.Amount,
+                    Mode = TransferMode.ThirdParty,
+                    CashierId = CurrentUserId
+                });
+                ViewBag.Form = form;
+                return View("ThirdPartyPreview", preview);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("ThirdParty", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ThirdPartyConfirm(ThirdPartyFormModel form)
+        {
+            try
+            {
+                var result = await _banking.TransferAsync(new TransferRequest
+                {
+                    FromAccount = form.FromAccount,
+                    ToAccount = form.ToAccount,
+                    Amount = form.Amount,
+                    Mode = TransferMode.ThirdParty,
+                    CashierId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Transacción realizada. No se pudieron enviar los correos de notificación."
+                    : "Transacción realizada correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("ThirdParty", form);
+            }
+        }
     }
 
 }
