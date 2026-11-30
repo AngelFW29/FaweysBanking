@@ -2,5 +2,5 @@
 
 public interface IEmailService
 {
-    Task<bool> TrySendAsync(string to, string subject, string htmlBody);
+    Task<bool> SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default);
 }

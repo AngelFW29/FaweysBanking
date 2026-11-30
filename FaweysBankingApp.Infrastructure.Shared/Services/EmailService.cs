@@ -1,7 +1,9 @@
-﻿using System.Net;
-using System.Net.Mail;
-using FaweysBankingApp.Core.Application.Interfaces;
+﻿using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Settings;
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -17,33 +19,28 @@ namespace FaweysBankingApp.Infrastructure.Shared.Services
             _settings = settings.Value;
             _logger = logger;
         }
-
-        public async Task<bool> TrySendAsync(string to, string subject, string htmlBody)
+        public async Task<bool> SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(to)) return true;
-                if (string.IsNullOrWhiteSpace(_settings.Host))
-                {
-                    _logger.LogWarning("MailSettings.Host no configurado. Correo a {To} omitido.", to);
-                    return false;
-                }
+                var message = new MimeMessage();
+                message.From.Add(new MailboxAddress(_settings.DisplayName, _settings.EmailFrom));
+                message.To.Add(MailboxAddress.Parse(to));
+                message.Subject = subject;
+                message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-                using var client = new SmtpClient(_settings.Host, _settings.Port)
-                {
-                    Credentials = new NetworkCredential(_settings.User, _settings.Password),
-                    EnableSsl = _settings.UseSsl
-                };
-                using var message = new MailMessage(_settings.From, to, subject, htmlBody)
-                {
-                    IsBodyHtml = true
-                };
-                await client.SendMailAsync(message);
+                using var client = new SmtpClient();
+                await client.ConnectAsync(_settings.SmtpHost, _settings.SmtpPort,
+                    SecureSocketOptions.StartTlsWhenAvailable, cancellationToken);
+                await client.AuthenticateAsync(_settings.SmtpUser, _settings.SmtpPass, cancellationToken);
+                await client.SendAsync(message, cancellationToken);
+                await client.DisconnectAsync(true, cancellationToken);
+
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _logger.LogWarning(ex, "No se pudo enviar correo a {To}", to);
+                _logger.LogError(ex, "The email '{Subject}' could not be sent.", subject);
                 return false;
             }
         }
