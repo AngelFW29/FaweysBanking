@@ -64,7 +64,9 @@ namespace FaweysBankingApp.Infrastructure.Identity
             });
 
             #region Services
+            services.AddHttpContextAccessor();
             services.AddScoped<IUserQueryService, UserQueryService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
             #endregion
 
             services.AddScoped<IUserLookupService, UserLookupService>();

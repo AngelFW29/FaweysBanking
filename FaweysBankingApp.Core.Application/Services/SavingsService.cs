@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using FaweysBankingApp.Core.Application.Common;
+using FaweysBankingApp.Core.Application.Common.Messages;
 using FaweysBankingApp.Core.Application.Dtos.Client;
 using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
 using FaweysBankingApp.Core.Application.Exceptions;
@@ -17,6 +18,7 @@ namespace FaweysBankingApp.Core.Application.Services
         private const int MinPage = 1;
 
         private readonly ISavingsAccountRepository _savingsAccounts;
+        private readonly ITransactionRepository _transactions;
         private readonly IGenericRepository<Loan> _loans;
         private readonly IGenericRepository<LoanInstallment> _loanInstallments;
         private readonly IGenericRepository<CreditCard> _creditCards;
@@ -29,6 +31,7 @@ namespace FaweysBankingApp.Core.Application.Services
 
         public SavingsService(
             ISavingsAccountRepository savingsAccounts,
+            ITransactionRepository transactions,
             IGenericRepository<Loan> loans,
             IGenericRepository<LoanInstallment> loanInstallments,
             IGenericRepository<CreditCard> creditCards,
@@ -40,6 +43,7 @@ namespace FaweysBankingApp.Core.Application.Services
             ILogger<SavingsService> logger)
         {
             _savingsAccounts = savingsAccounts ?? throw new ArgumentNullException(nameof(savingsAccounts));
+            _transactions = transactions ?? throw new ArgumentNullException(nameof(transactions));
             _loans = loans ?? throw new ArgumentNullException(nameof(loans));
             _loanInstallments = loanInstallments ?? throw new ArgumentNullException(nameof(loanInstallments));
             _creditCards = creditCards ?? throw new ArgumentNullException(nameof(creditCards));
@@ -271,6 +275,196 @@ namespace FaweysBankingApp.Core.Application.Services
             return result;
         }
 
+        /// <summary>
+        /// Obtiene la cabecera de la cuenta y su página de transacciones, de la más
+        /// reciente a la más antigua, con un máximo de 20 por página.
+        /// </summary>
+        /// <remarks>
+        /// Supuesto: el documento no define un mensaje para "cuenta inexistente" en el
+        /// detalle; se reutiliza el de la cancelación: "La cuenta seleccionada no existe.".
+        /// La WebApp no menciona paginación para esta pantalla, pero la API sí y el
+        /// requisito técnico general exige listados paginados con máximo 20.
+        /// </remarks>
+        public async Task<SavingsAccountDetailDto> GetDetailAsync(
+            string accountNumber,
+            int page,
+            int pageSize = 20,
+            CancellationToken cancellationToken = default)
+        {
+            SavingsAccount account = await GetAccountByNumberOrThrowAsync(
+                accountNumber,
+                cancellationToken);
+
+            int normalizedPage = NormalizePage(page);
+            int normalizedPageSize = NormalizePageSize(pageSize);
+
+            IReadOnlyDictionary<string, string> names = await _userQueryService.GetNamesByIdsAsync(
+                [account.ClientId],
+                cancellationToken);
+
+            PagedResult<Transaction> transactions = await _transactions.GetPagedByAccountIdAsync(
+                account.Id,
+                normalizedPage,
+                normalizedPageSize,
+                cancellationToken);
+
+            return new SavingsAccountDetailDto
+            {
+                AccountNumber = account.AccountNumber,
+                ClientFullName = names.TryGetValue(account.ClientId, out string? fullName)
+                    ? fullName
+                    : string.Empty,
+                Balance = account.Balance,
+                Type = account.Type,
+                Status = account.Status,
+                Transactions = new PagedResult<AccountTransactionDto>
+                {
+                    Page = transactions.Page,
+                    PageSize = transactions.PageSize,
+                    TotalRecords = transactions.TotalRecords,
+                    Data = transactions.Data
+                        .Select(transaction => _mapper.Map<AccountTransactionDto>(transaction))
+                        .ToList()
+                }
+            };
+        }
+
+        /// <summary>
+        /// Valida que una cuenta pueda cancelarse y devuelve su DTO para la pantalla
+        /// de confirmación. Orden del documento: existe → activa → secundaria →
+        /// el cliente tiene una cuenta principal activa.
+        /// </summary>
+        public async Task<SavingsAccountDto> ValidateCancellationAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default)
+        {
+            SavingsAccount account = EnsureCancellable(
+                await GetAccountByNumberOrThrowAsync(accountNumber, cancellationToken));
+
+            _ = await GetActivePrimaryOrThrowAsync(account.ClientId, cancellationToken);
+
+            SavingsAccountDto dto = _mapper.Map<SavingsAccountDto>(account);
+            dto.ClientFullName = await GetClientFullNameAsync(account.ClientId, cancellationToken);
+
+            return dto;
+        }
+
+        /// <summary>
+        /// Cancela una cuenta secundaria activa. Si tiene balance, lo transfiere a la
+        /// cuenta principal del mismo cliente dentro de la misma transacción de base
+        /// de datos: un DÉBITO en la secundaria y un CRÉDITO en la principal.
+        /// </summary>
+        /// <remarks>
+        /// Concurrencia: el modelo actual no tiene token de concurrencia (RowVersion o
+        /// equivalente) en <see cref="SavingsAccount"/>. Entre leer el balance y guardar,
+        /// otra operación podría modificarlo; el riesgo residual queda documentado para
+        /// corregirse con un token de concurrencia en una tarea posterior. No se elimina
+        /// la cuenta ni sus transacciones: solo se cambia el estado a Cancelada.
+        /// </remarks>
+        public async Task CancelAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default)
+        {
+            string? adminId = _currentUserService.UserId;
+            if (string.IsNullOrWhiteSpace(adminId))
+            {
+                throw new InvalidOperationException("No se pudo identificar al administrador autenticado.");
+            }
+
+            string secondaryLast4 = GetLastFourDigits(accountNumber);
+            string primaryLast4 = "----";
+            decimal transferredAmount = 0m;
+
+            try
+            {
+                await _unitOfWork.ExecuteInTransactionAsync(async () =>
+                {
+                    SavingsAccount account = EnsureCancellable(
+                        await GetAccountByNumberOrThrowAsync(
+                            accountNumber,
+                            cancellationToken,
+                            tracked: true));
+
+                    SavingsAccount primary = await GetActivePrimaryOrThrowAsync(
+                        account.ClientId,
+                        cancellationToken,
+                        tracked: true);
+
+                    decimal amount = decimal.Round(
+                        account.Balance,
+                        2,
+                        MidpointRounding.AwayFromZero);
+
+                    if (amount > 0m)
+                    {
+                        DateTime occurredAt = DateTime.UtcNow;
+
+                        account.Balance = 0m;
+                        primary.Balance = decimal.Round(
+                            primary.Balance + amount,
+                            2,
+                            MidpointRounding.AwayFromZero);
+
+                        account.Transactions.Add(new Transaction
+                        {
+                            Amount = amount,
+                            Type = TransactionType.Debit,
+                            Status = TransactionStatus.Approved,
+                            Operation = OperationType.AccountCancellation,
+                            Origin = account.AccountNumber,
+                            Beneficiary = primary.AccountNumber,
+                            ResponsibleUserId = adminId,
+                            CreatedAt = occurredAt
+                        });
+
+                        primary.Transactions.Add(new Transaction
+                        {
+                            Amount = amount,
+                            Type = TransactionType.Credit,
+                            Status = TransactionStatus.Approved,
+                            Operation = OperationType.AccountCancellation,
+                            Origin = account.AccountNumber,
+                            Beneficiary = primary.AccountNumber,
+                            ResponsibleUserId = adminId,
+                            CreatedAt = occurredAt
+                        });
+                    }
+
+                    account.Status = AccountStatus.Cancelled;
+
+                    secondaryLast4 = GetLastFourDigits(account.AccountNumber);
+                    primaryLast4 = GetLastFourDigits(primary.AccountNumber);
+                    transferredAmount = amount;
+
+                    await _unitOfWork.SaveChangesAsync();
+                });
+
+                _logger.LogInformation(
+                    "Cuenta secundaria cancelada. Admin={AdminId}, Rol={Role}, CorrelationId={CorrelationId}, " +
+                    "Cuenta=****{AccountLast4}, Principal=****{PrimaryLast4}, MontoTransferido={Amount}, Resultado=OK.",
+                    adminId,
+                    _currentUserService.Role,
+                    _currentUserService.CorrelationId,
+                    secondaryLast4,
+                    primaryLast4,
+                    transferredAmount);
+            }
+            catch (BusinessException exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Cancelación de cuenta rechazada. Admin={AdminId}, Rol={Role}, CorrelationId={CorrelationId}, " +
+                    "Cuenta=****{AccountLast4}, Motivo={Reason}.",
+                    adminId,
+                    _currentUserService.Role,
+                    _currentUserService.CorrelationId,
+                    secondaryLast4,
+                    exception.Message);
+
+                throw;
+            }
+        }
+
         private async Task<ClientSummaryDto> GetValidatedClientOrThrowAsync(
             string? clientId,
             CancellationToken cancellationToken)
@@ -306,6 +500,7 @@ namespace FaweysBankingApp.Core.Application.Services
 
             return client;
         }
+
         private async Task<IReadOnlyDictionary<string, string>> GetClientNamesAsync(
             IReadOnlyList<SavingsAccount> accounts,
             CancellationToken cancellationToken)
@@ -322,6 +517,7 @@ namespace FaweysBankingApp.Core.Application.Services
 
             return await _userQueryService.GetNamesByIdsAsync(clientIds, cancellationToken);
         }
+
         private async Task<IReadOnlyDictionary<string, decimal>> GetTotalDebtByClientAsync(
             IReadOnlyCollection<string> clientIds,
             CancellationToken cancellationToken)
@@ -376,6 +572,90 @@ namespace FaweysBankingApp.Core.Application.Services
             }
 
             return debts;
+        }
+
+        private static int NormalizePage(int page)
+            => page < MinPage ? MinPage : page;
+
+        private static int NormalizePageSize(int pageSize)
+            => pageSize is < 1 or > PaginationDefaults.MaxPageSize
+                ? PaginationDefaults.MaxPageSize
+                : pageSize;
+
+        private async Task<SavingsAccount> GetAccountByNumberOrThrowAsync(
+            string accountNumber,
+            CancellationToken cancellationToken,
+            bool tracked = false)
+        {
+            string normalized = string.IsNullOrWhiteSpace(accountNumber)
+                ? string.Empty
+                : accountNumber.Trim();
+
+            if (!IsNineDigitNumber(normalized))
+            {
+                throw new BusinessException(SavingsAccountErrorMessages.AccountNotFound);
+            }
+
+            SavingsAccount? account = tracked
+                ? await _savingsAccounts.GetTrackedByAccountNumberAsync(normalized, cancellationToken)
+                : await _savingsAccounts.GetByAccountNumberAsync(normalized, cancellationToken);
+
+            return account ?? throw new BusinessException(SavingsAccountErrorMessages.AccountNotFound);
+        }
+
+        private static bool IsNineDigitNumber(string value)
+            => value.Length == 9 && value.All(character => character is >= '0' and <= '9');
+
+        private async Task<SavingsAccount> GetActivePrimaryOrThrowAsync(
+            string clientId,
+            CancellationToken cancellationToken,
+            bool tracked = false)
+        {
+            SavingsAccount? primary = tracked
+                ? await _savingsAccounts.GetTrackedActivePrimaryByClientAsync(clientId, cancellationToken)
+                : await _savingsAccounts.GetActivePrimaryByClientAsync(clientId, cancellationToken);
+
+            return primary ?? throw new BusinessException(
+                SavingsAccountErrorMessages.ClientWithoutActivePrimaryAccount);
+        }
+
+        private static SavingsAccount EnsureCancellable(SavingsAccount account)
+        {
+            if (account.Status == AccountStatus.Cancelled)
+            {
+                throw new BusinessException(SavingsAccountErrorMessages.AccountAlreadyCancelled);
+            }
+
+            if (account.Type == AccountType.Primary)
+            {
+                throw new BusinessException(SavingsAccountErrorMessages.PrimaryAccountCannotBeCancelled);
+            }
+
+            return account;
+        }
+
+        private async Task<string> GetClientFullNameAsync(
+            string clientId,
+            CancellationToken cancellationToken)
+        {
+            IReadOnlyDictionary<string, string> names = await _userQueryService.GetNamesByIdsAsync(
+                [clientId],
+                cancellationToken);
+
+            return names.TryGetValue(clientId, out string? fullName)
+                ? fullName
+                : string.Empty;
+        }
+
+        private static string GetLastFourDigits(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return "----";
+            }
+
+            string normalized = value.Trim();
+            return normalized.Length <= 4 ? normalized : normalized[^4..];
         }
     }
 }

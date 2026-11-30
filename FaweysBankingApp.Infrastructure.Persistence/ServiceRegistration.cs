@@ -43,6 +43,7 @@ namespace FaweysBankingApp.Infrastructure.Persistence
             services.AddScoped<ISavingsAccountRepository, SavingsAccountRepository>();
             services.AddScoped<IBeneficiaryRepository, BeneficiaryRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<ITransactionRepository, TransactionRepository>();
             #endregion
         }
 

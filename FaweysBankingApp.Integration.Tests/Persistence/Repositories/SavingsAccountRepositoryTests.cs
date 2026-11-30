@@ -175,5 +175,66 @@ namespace FaweysBankingApp.Integration.Tests.Persistence.Repositories
 
             (await _repository.GetActivePrimaryByClientAsync("c2")).Should().BeNull();
         }
+        [Fact]
+        public async Task GetByAccountNumberAsync_ReturnsMatchingAccount()
+        {
+            await SeedAsync();
+
+            SavingsAccount? account = await _repository.GetByAccountNumberAsync("100000003");
+
+            account.Should().NotBeNull();
+            account!.Id.Should().Be(3);
+            account.AccountNumber.Should().Be("100000003");
+        }
+
+        [Fact]
+        public async Task GetByAccountNumberAsync_WithUnknownNumber_ReturnsNull()
+        {
+            await SeedAsync();
+
+            (await _repository.GetByAccountNumberAsync("999999999")).Should().BeNull();
+        }
+
+        [Fact]
+        public async Task GetByAccountNumberAsync_DoesNotTrackReturnedEntity()
+        {
+            await SeedAsync();
+            _context.ChangeTracker.Clear();
+
+            SavingsAccount? account = await _repository.GetByAccountNumberAsync("100000001");
+
+            account.Should().NotBeNull();
+            _context.Entry(account!).State.Should().Be(EntityState.Detached);
+        }
+
+        [Fact]
+        public async Task GetTrackedByAccountNumberAsync_ReturnsTrackedEntity()
+        {
+            await SeedAsync();
+            _context.ChangeTracker.Clear();
+
+            SavingsAccount? account = await _repository.GetTrackedByAccountNumberAsync("100000002");
+
+            account.Should().NotBeNull();
+            _context.Entry(account!).State.Should().Be(EntityState.Unchanged);
+
+            account!.Balance = 15m;
+            _context.Entry(account).State.Should().Be(EntityState.Modified);
+        }
+
+        [Fact]
+        public async Task GetTrackedActivePrimaryByClientAsync_ReturnsOnlyActivePrimaryAndTracks()
+        {
+            await SeedAsync();
+            _context.ChangeTracker.Clear();
+
+            SavingsAccount? primary = await _repository.GetTrackedActivePrimaryByClientAsync("c1");
+
+            primary.Should().NotBeNull();
+            primary!.Id.Should().Be(1);
+            _context.Entry(primary).State.Should().Be(EntityState.Unchanged);
+
+            (await _repository.GetTrackedActivePrimaryByClientAsync("c2")).Should().BeNull();
+        }
     }
 }

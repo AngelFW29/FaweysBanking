@@ -9,17 +9,25 @@ namespace FaweysBankingApp.Core.Application.Interfaces
         Task<PagedResult<SavingsAccountDto>> GetPagedAsync(
             SavingsAccountFilterDto filter,
             CancellationToken cancellationToken = default);
-
+        Task<SavingsAccountDetailDto> GetDetailAsync(
+            string accountNumber,
+            int page,
+            int pageSize = 20,
+            CancellationToken cancellationToken = default);
         Task<IReadOnlyList<ClientSelectionDto>> GetSelectableClientsAsync(
             string? idCardFilter = null,
             CancellationToken cancellationToken = default);
-
         Task ValidateSelectedClientAsync(
             string? clientId,
             CancellationToken cancellationToken = default);
-
         Task<SavingsAccountDto> CreateSecondaryAccountAsync(
             SaveSavingsAccountDto dto,
+            CancellationToken cancellationToken = default);
+        Task<SavingsAccountDto> ValidateCancellationAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default);
+        Task CancelAsync(
+            string accountNumber,
             CancellationToken cancellationToken = default);
     }
 }

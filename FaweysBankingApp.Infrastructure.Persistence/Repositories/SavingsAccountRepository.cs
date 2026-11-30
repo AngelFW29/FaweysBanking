@@ -79,5 +79,28 @@ namespace FaweysBankingApp.Infrastructure.Persistence.Repositories
                            account.Type == AccountType.Primary &&
                            account.Status == AccountStatus.Active,
                 cancellationToken);
+
+        public Task<SavingsAccount?> GetByAccountNumberAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default)
+            => DbSet.AsNoTracking().FirstOrDefaultAsync(
+                account => account.AccountNumber == accountNumber,
+                cancellationToken);
+
+        public Task<SavingsAccount?> GetTrackedByAccountNumberAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default)
+            => DbSet.FirstOrDefaultAsync(
+                account => account.AccountNumber == accountNumber,
+                cancellationToken);
+
+        public Task<SavingsAccount?> GetTrackedActivePrimaryByClientAsync(
+            string clientId,
+            CancellationToken cancellationToken = default)
+            => DbSet.FirstOrDefaultAsync(
+                account => account.ClientId == clientId &&
+                           account.Type == AccountType.Primary &&
+                           account.Status == AccountStatus.Active,
+                cancellationToken);
     }
 }

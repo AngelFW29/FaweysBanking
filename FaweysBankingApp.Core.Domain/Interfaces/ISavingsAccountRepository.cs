@@ -22,5 +22,14 @@ namespace FaweysBankingApp.Core.Domain.Interfaces
         Task<SavingsAccount?> GetActivePrimaryByClientAsync(
             string clientId,
             CancellationToken cancellationToken = default);
+        Task<SavingsAccount?> GetByAccountNumberAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default);
+        Task<SavingsAccount?> GetTrackedByAccountNumberAsync(
+            string accountNumber,
+            CancellationToken cancellationToken = default);
+        Task<SavingsAccount?> GetTrackedActivePrimaryByClientAsync(
+            string clientId,
+            CancellationToken cancellationToken = default);
     }
 }
