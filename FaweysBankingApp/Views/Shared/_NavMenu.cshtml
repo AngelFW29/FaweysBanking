@@ -29,8 +29,8 @@
                             <li class="nav-item"><a class="nav-link" href="#">Depósito</a></li>
                             <li class="nav-item"><a class="nav-link" href="#">Retiro</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayCard">Pago a tarjeta de crédito</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Pago a préstamo</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Transacciones a cuentas de terceros</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayLoan">Pago a préstamo</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="ThirdParty">Transacciones a cuentas de terceros</a></li>
                         }
                         else if (User.IsInRole(nameof(Roles.Cliente)))
                         {

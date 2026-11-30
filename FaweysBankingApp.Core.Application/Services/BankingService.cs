@@ -14,7 +14,8 @@ public class BankingService : IBankingService
     private readonly IGenericRepository<Transaction> _transactions;
     private readonly IGenericRepository<Beneficiary> _beneficiaries;
     private readonly IGenericRepository<CreditCard> _creditCards;
-
+    private readonly IGenericRepository<Loan> _loans;
+    private readonly IGenericRepository<LoanInstallment> _loanInstallments;
     private readonly IUnitOfWork _uow;
     private readonly IEmailService _emailService;
     private readonly IUserLookupService _userLookup;
@@ -24,7 +25,9 @@ public class BankingService : IBankingService
         IGenericRepository<SavingsAccount> accounts,
         IGenericRepository<Transaction> transactions,
         IGenericRepository<Beneficiary> beneficiaries,
-            IGenericRepository<CreditCard> creditCards,  
+        IGenericRepository<CreditCard> creditCards,
+        IGenericRepository<Loan> loans,                         
+        IGenericRepository<LoanInstallment> loanInstallments,  
 
         IUnitOfWork uow,
         IEmailService emailService,
@@ -34,7 +37,9 @@ public class BankingService : IBankingService
         _accounts = accounts;
         _transactions = transactions;
         _beneficiaries = beneficiaries;
-        _creditCards = creditCards;              
+        _creditCards = creditCards;
+        _loans = loans;
+        _loanInstallments = loanInstallments;
         _uow = uow;
         _emailService = emailService;
         _userLookup = userLookup;
@@ -313,7 +318,6 @@ public class BankingService : IBankingService
         var effective = Math.Round(Math.Min(r.Amount, card.CurrentDebt), 2);
         if (from.Balance < effective)
         {
-            // Registrar intento rechazado
             await _transactions.AddAsync(new Transaction
             {
                 Amount = effective,
@@ -394,6 +398,139 @@ public class BankingService : IBankingService
         return new OpResult(!ok);
     }
 
+    // ---------------- PAGO A PRÉSTAMO ----------------
+    public async Task<PreviewDto> PreviewPayLoanAsync(PayLoanRequest r)
+    {
+        var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
+        if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+
+        var loan = await GetLoanOrThrowAsync(r);
+        var totalPending = loan.Installments.Sum(i => i.PendingAmount);
+        if (totalPending <= 0)
+            throw new BusinessException("El préstamo seleccionado no tiene cuotas pendientes de pago.");
+
+        var effective = Math.Round(Math.Min(r.Amount, totalPending), 2);
+        if (from.Balance < effective)
+        {
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.LoanPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = loan.LoanNumber,
+                ResponsibleUserId = r.CashierId,
+                SavingsAccountId = from.Id
+            });
+            await _uow.SaveChangesAsync();
+            throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
+
+        var fromName = await _userLookup.GetFullNameAsync(from.ClientId) ?? from.ClientId;
+        var loanOwnerName = await _userLookup.GetFullNameAsync(loan.ClientId) ?? loan.ClientId;
+
+        return new PreviewDto
+        {
+            Message = "¿Está seguro que desea realizar este pago?",
+            Lines =
+            [
+                new("Titular de la cuenta origen", fromName),
+            new("Número de cuenta origen", from.AccountNumber),
+            new("Titular del préstamo", loanOwnerName),
+            new("Número del préstamo", loan.LoanNumber),
+            new("Monto ingresado", $"RD${r.Amount:N2}"),
+            new("Monto efectivo a pagar", $"RD${effective:N2}")
+            ]
+        };
+    }
+
+    public async Task<OpResult> PayLoanAsync(PayLoanRequest r)
+    {
+        var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
+        if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+
+        var loan = await GetLoanOrThrowAsync(r);
+        var totalPending = loan.Installments.Sum(i => i.PendingAmount);
+        if (totalPending <= 0)
+            throw new BusinessException("El préstamo seleccionado no tiene cuotas pendientes de pago.");
+
+        var effective = Math.Round(Math.Min(r.Amount, totalPending), 2);
+        if (from.Balance < effective)
+            throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+
+        await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            from.Balance -= effective;
+            await _accounts.UpdateAsync(from);
+
+            var remaining = effective;
+            foreach (var inst in loan.Installments.OrderBy(i => i.InstallmentNumber))
+            {
+                if (remaining <= 0) break;
+
+                var apply = Math.Min(remaining, inst.PendingAmount);
+                inst.PendingAmount = Math.Round(inst.PendingAmount - apply, 2);
+                remaining = Math.Round(remaining - apply, 2);
+
+                if (inst.PendingAmount == 0)
+                {
+                    inst.PaymentStatus = InstallmentPaymentStatus.Paid;
+                    inst.IsLate = false;
+                }
+                else if (inst.PendingAmount < inst.InstallmentAmount)
+                {
+                    inst.PaymentStatus = InstallmentPaymentStatus.PartiallyPaid;
+                }
+            }
+
+            if (loan.Installments.All(i => i.PaymentStatus == InstallmentPaymentStatus.Paid))
+                loan.Status = LoanStatus.Completed;
+
+            await _loans.UpdateAsync(loan);
+
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Approved,
+                Operation = OperationType.LoanPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = loan.LoanNumber,
+                ResponsibleUserId = r.CashierId,
+                SavingsAccountId = from.Id
+            });
+        });
+
+        _logger.LogInformation("Pago préstamo {Loan} desde ****{Acc} monto {Amount} cajero {Cashier}",
+            loan.LoanNumber, from.AccountNumber[^4..], effective, r.CashierId);
+
+        var ok = await TrySendAsync(loan.ClientId,
+            $"Pago recibido en su préstamo {loan.LoanNumber}",
+            $"Se acreditó un pago de RD${effective:N2} a su préstamo. Estado: {loan.Status}.");
+        if (from.ClientId != loan.ClientId)
+            ok &= await TrySendAsync(from.ClientId,
+                $"Pago realizado al préstamo {loan.LoanNumber}",
+                $"Se debitó RD${effective:N2} de su cuenta {from.AccountNumber}.");
+
+        return new OpResult(!ok);
+    }
+
+    private async Task<Loan> GetLoanOrThrowAsync(PayLoanRequest r)
+    {
+        Loan? loan;
+        if (r.LoanId.HasValue)
+            loan = await _loans.GetByIdAsync(r.LoanId.Value, default, l => l.Installments);
+        else
+        {
+            var found = await _loans.FindAsync(l => l.LoanNumber == r.LoanNumber, default, l => l.Installments);
+            loan = found.FirstOrDefault();
+        }
+        if (loan is null) throw new BusinessException("El número de préstamo ingresado no corresponde a un préstamo válido.");
+        if (loan.Status != LoanStatus.Active) throw new BusinessException("El préstamo seleccionado no está activo.");
+        return loan;
+    }
+
     private async Task<CreditCard> GetCardOrThrowAsync(PayCardRequest r)
     {
         CreditCard? card;
@@ -426,7 +563,7 @@ public class BankingService : IBankingService
         {
             var email = await _userLookup.GetEmailAsync(clientId);
             if (string.IsNullOrWhiteSpace(email)) return true;
-            return await _emailService.TrySendAsync(email, subject, body);
+            return await _emailService.SendAsync(email, subject, body);
         }
         catch (Exception ex)
         {
