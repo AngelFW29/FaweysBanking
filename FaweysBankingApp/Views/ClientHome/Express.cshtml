@@ -1,0 +1,27 @@
+﻿@model FaweysBankingApp.Models.Client.ExpressFormModel
+@{ ViewData["Title"] = "Transacción Express"; }
+
+<h1>Transacción Express</h1>
+<p class="text-muted">Transferencia inmediata a cualquier cuenta de ahorro de la entidad.</p>
+
+<form asp-action="ExpressPreview" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="FromAccount" class="form-label"></label>
+        <input asp-for="FromAccount" class="form-control" />
+        <span asp-validation-for="FromAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ToAccount" class="form-label"></label>
+        <input asp-for="ToAccount" class="form-control" />
+        <span asp-validation-for="ToAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Previsualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

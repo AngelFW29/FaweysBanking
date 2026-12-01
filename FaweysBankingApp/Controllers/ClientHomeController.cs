@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.Operations;
 using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Models.Client;
+using FaweysBankingApp.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,7 +15,13 @@ namespace FaweysBankingApp.Controllers
     public class ClientHomeController : Controller
     {
         private readonly IClientService _clientService;
-        public ClientHomeController(IClientService clientService) => _clientService = clientService;
+        private readonly IBankingService _banking;
+
+        public ClientHomeController(IClientService clientService, IBankingService banking)
+        {
+            _clientService = clientService;
+            _banking = banking;
+        }
 
         private string CurrentUserId =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
@@ -98,6 +106,62 @@ namespace FaweysBankingApp.Controllers
                 TempData["Error"] = ex.Message;
             }
             return RedirectToAction(nameof(Beneficiaries));
+        }
+
+        // Transacción Express
+        [HttpGet]
+        public IActionResult Express() => View(new ExpressFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ExpressPreview(ExpressFormModel form)
+        {
+            if (!ModelState.IsValid) return View("Express", form);
+            try
+            {
+                var previewDto = await _banking.PreviewTransferAsync(new TransferRequest
+                {
+                    FromAccount = form.FromAccount,
+                    ToAccount = form.ToAccount,
+                    Amount = form.Amount,
+                    Mode = TransferMode.Express,
+                    ActorUserId = CurrentUserId
+                });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
+                ViewBag.Form = form;
+                return View("ExpressPreview", vm);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Express", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ExpressConfirm(ExpressFormModel form)
+        {
+            try
+            {
+                var result = await _banking.TransferAsync(new TransferRequest
+                {
+                    FromAccount = form.FromAccount,
+                    ToAccount = form.ToAccount,
+                    Amount = form.Amount,
+                    Mode = TransferMode.Express,
+                    ActorUserId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Transacción realizada. No se pudieron enviar los correos de notificación."
+                    : "Transacción realizada correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("Express", form);
+            }
         }
     }
 }

@@ -225,7 +225,7 @@ public class BankingService : IBankingService
                 Operation = op,
                 Origin = from.AccountNumber,
                 Beneficiary = to.AccountNumber,
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
             await _transactions.AddAsync(new Transaction
@@ -236,7 +236,7 @@ public class BankingService : IBankingService
                 Operation = op,
                 Origin = from.AccountNumber,
                 Beneficiary = to.AccountNumber,
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = to.Id
             });
         });
@@ -295,7 +295,7 @@ public class BankingService : IBankingService
                 Operation = r.Mode == TransferMode.Own ? OperationType.OwnTransfer : OperationType.ThirdPartyTransfer,
                 Origin = from.AccountNumber,
                 Beneficiary = to.AccountNumber,
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
             await _uow.SaveChangesAsync();
@@ -326,7 +326,7 @@ public class BankingService : IBankingService
                 Operation = OperationType.CreditCardPayment,
                 Origin = from.AccountNumber,
                 Beneficiary = "****" + card.CardNumber[^4..],
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
             await _uow.SaveChangesAsync();
@@ -379,7 +379,7 @@ public class BankingService : IBankingService
                 Operation = OperationType.CreditCardPayment,
                 Origin = from.AccountNumber,
                 Beneficiary = "****" + card.CardNumber[^4..],
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
         });
@@ -420,7 +420,7 @@ public class BankingService : IBankingService
                 Operation = OperationType.LoanPayment,
                 Origin = from.AccountNumber,
                 Beneficiary = loan.LoanNumber,
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
             await _uow.SaveChangesAsync();
@@ -497,7 +497,7 @@ public class BankingService : IBankingService
                 Operation = OperationType.LoanPayment,
                 Origin = from.AccountNumber,
                 Beneficiary = loan.LoanNumber,
-                ResponsibleUserId = r.CashierId,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
                 SavingsAccountId = from.Id
             });
         });
