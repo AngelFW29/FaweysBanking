@@ -163,5 +163,113 @@ namespace FaweysBankingApp.Controllers
                 return View("Express", form);
             }
         }
+
+        // T37 — Pago a tarjeta (cliente)
+        [HttpGet]
+        public IActionResult PayCard() => View(new PayCardClientFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayCardPreview(PayCardClientFormModel form)
+        {
+            if (!ModelState.IsValid) return View("PayCard", form);
+            try
+            {
+                var previewDto = await _banking.PreviewPayCardAsync(new PayCardRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    CardNumber = form.CardNumber,
+                    Amount = form.Amount,
+                    ActorUserId = CurrentUserId
+                });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
+                ViewBag.Form = form;
+                return View("PayCardPreview", vm);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayCard", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayCardConfirm(PayCardClientFormModel form)
+        {
+            try
+            {
+                var result = await _banking.PayCardAsync(new PayCardRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    CardNumber = form.CardNumber,
+                    Amount = form.Amount,
+                    ActorUserId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Pago realizado. No se pudo enviar el correo."
+                    : "Pago realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayCard", form);
+            }
+        }
+
+        // Pago a préstamo (cliente)
+        [HttpGet]
+        public IActionResult PayLoan() => View(new PayLoanClientFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayLoanPreview(PayLoanClientFormModel form)
+        {
+            if (!ModelState.IsValid) return View("PayLoan", form);
+            try
+            {
+                var previewDto = await _banking.PreviewPayLoanAsync(new PayLoanRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    LoanNumber = form.LoanNumber,
+                    Amount = form.Amount,
+                    ActorUserId = CurrentUserId
+                });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
+                ViewBag.Form = form;
+                return View("PayLoanPreview", vm);
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayLoan", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayLoanConfirm(PayLoanClientFormModel form)
+        {
+            try
+            {
+                var result = await _banking.PayLoanAsync(new PayLoanRequest
+                {
+                    FromAccount = form.AccountNumber,
+                    LoanNumber = form.LoanNumber,
+                    Amount = form.Amount,
+                    ActorUserId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Pago realizado. No se pudo enviar el correo."
+                    : "Pago realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("PayLoan", form);
+            }
+        }
     }
 }

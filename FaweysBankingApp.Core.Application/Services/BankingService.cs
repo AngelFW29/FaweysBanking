@@ -310,6 +310,8 @@ public class BankingService : IBankingService
     {
         var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
         if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && from.ClientId != r.ActorUserId)
+            throw new BusinessException("La cuenta origen no pertenece al cliente autenticado.");
 
         var card = await GetCardOrThrowAsync(r);
         if (card.CurrentDebt <= 0)
@@ -355,6 +357,8 @@ public class BankingService : IBankingService
     {
         var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
         if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && from.ClientId != r.ActorUserId)
+            throw new BusinessException("La cuenta origen no pertenece al cliente autenticado.");
 
         var card = await GetCardOrThrowAsync(r);
         if (card.CurrentDebt <= 0)
@@ -403,6 +407,8 @@ public class BankingService : IBankingService
     {
         var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
         if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && from.ClientId != r.ActorUserId)
+            throw new BusinessException("La cuenta origen no pertenece al cliente autenticado.");
 
         var loan = await GetLoanOrThrowAsync(r);
         var totalPending = loan.Installments.Sum(i => i.PendingAmount);
@@ -449,6 +455,8 @@ public class BankingService : IBankingService
     {
         var from = await GetActiveAccountOrThrowAsync(r.FromAccount, "origen");
         if (r.Amount <= 0) throw new BusinessException("El monto a pagar debe ser mayor que cero.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && from.ClientId != r.ActorUserId)
+            throw new BusinessException("La cuenta origen no pertenece al cliente autenticado.");
 
         var loan = await GetLoanOrThrowAsync(r);
         var totalPending = loan.Installments.Sum(i => i.PendingAmount);
@@ -528,6 +536,8 @@ public class BankingService : IBankingService
         }
         if (loan is null) throw new BusinessException("El número de préstamo ingresado no corresponde a un préstamo válido.");
         if (loan.Status != LoanStatus.Active) throw new BusinessException("El préstamo seleccionado no está activo.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && loan.ClientId != r.ActorUserId)
+            throw new BusinessException("El préstamo no pertenece al cliente autenticado.");
         return loan;
     }
 
@@ -543,6 +553,8 @@ public class BankingService : IBankingService
         }
         if (card is null) throw new BusinessException("El número de tarjeta ingresado no corresponde a una tarjeta válida.");
         if (card.Status != CardStatus.Active) throw new BusinessException("La tarjeta seleccionada no está activa.");
+        if (!string.IsNullOrWhiteSpace(r.ActorUserId) && card.ClientId != r.ActorUserId)
+            throw new BusinessException("La tarjeta no pertenece al cliente autenticado.");
         return card;
     }
 
