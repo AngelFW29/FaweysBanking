@@ -3,6 +3,7 @@ using FaweysBankingApp.Core.Application.Dtos.Operations;
 using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
+using FaweysBankingApp.Models.Shared;
 using FaweysBankingApp.Models.Cashier;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -40,14 +41,15 @@ namespace FaweysBankingApp.Controllers
             if (!ModelState.IsValid) return View("Deposit", form);
             try
             {
-                var preview = await _banking.PreviewDepositAsync(new CashierAccountRequest
+                var previewDto = await _banking.PreviewDepositAsync(new CashierAccountRequest
                 {
                     AccountNumber = form.AccountNumber,
                     Amount = form.Amount,
                     CashierId = CurrentUserId
                 });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
                 ViewBag.Form = form;
-                return View("DepositPreview", preview);
+                return View("DepositPreview", vm);
             }
             catch (BusinessException ex)
             {
@@ -90,14 +92,15 @@ namespace FaweysBankingApp.Controllers
             if (!ModelState.IsValid) return View("Withdraw", form);
             try
             {
-                var preview = await _banking.PreviewWithdrawAsync(new CashierAccountRequest
+                var previewDto = await _banking.PreviewWithdrawAsync(new CashierAccountRequest
                 {
                     AccountNumber = form.AccountNumber,
                     Amount = form.Amount,
                     CashierId = CurrentUserId
                 });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
                 ViewBag.Form = form;
-                return View("WithdrawPreview", preview);
+                return View("WithdrawPreview", vm);
             }
             catch (BusinessException ex)
             {
@@ -140,15 +143,16 @@ namespace FaweysBankingApp.Controllers
             if (!ModelState.IsValid) return View("PayCard", form);
             try
             {
-                var preview = await _banking.PreviewPayCardAsync(new PayCardRequest
+                var previewDto = await _banking.PreviewPayCardAsync(new PayCardRequest
                 {
                     FromAccount = form.AccountNumber,
                     CardNumber = form.CardNumber,
                     Amount = form.Amount,
                     CashierId = CurrentUserId
                 });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
                 ViewBag.Form = form;
-                return View("PayCardPreview", preview);
+                return View("PayCardPreview", vm);
             }
             catch (BusinessException ex)
             {
@@ -191,15 +195,16 @@ namespace FaweysBankingApp.Controllers
             if (!ModelState.IsValid) return View("PayLoan", form);
             try
             {
-                var preview = await _banking.PreviewPayLoanAsync(new PayLoanRequest
+                var previewDto = await _banking.PreviewPayLoanAsync(new PayLoanRequest
                 {
                     FromAccount = form.AccountNumber,
                     LoanNumber = form.LoanNumber,
                     Amount = form.Amount,
                     CashierId = CurrentUserId
                 });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
                 ViewBag.Form = form;
-                return View("PayLoanPreview", preview);
+                return View("PayLoanPreview", vm);
             }
             catch (BusinessException ex)
             {
@@ -243,7 +248,7 @@ namespace FaweysBankingApp.Controllers
             if (!ModelState.IsValid) return View("ThirdParty", form);
             try
             {
-                var preview = await _banking.PreviewTransferAsync(new TransferRequest
+                var previewDto = await _banking.PreviewTransferAsync(new TransferRequest
                 {
                     FromAccount = form.FromAccount,
                     ToAccount = form.ToAccount,
@@ -251,8 +256,9 @@ namespace FaweysBankingApp.Controllers
                     Mode = TransferMode.ThirdParty,
                     CashierId = CurrentUserId
                 });
+                var vm = new PreviewViewModel { Message = previewDto.Message, Lines = previewDto.Lines };
                 ViewBag.Form = form;
-                return View("ThirdPartyPreview", preview);
+                return View("ThirdPartyPreview", vm);
             }
             catch (BusinessException ex)
             {

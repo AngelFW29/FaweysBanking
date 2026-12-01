@@ -1,0 +1,54 @@
+﻿@model FaweysBankingApp.Models.Client.BeneficiariesViewModel
+@{
+    ViewData["Title"] = "Beneficiarios";
+}
+
+<h1>Beneficiarios</h1>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form asp-action="BeneficiaryAdd" method="post" class="row g-2 align-items-end mb-4">
+    @Html.AntiForgeryToken()
+    <div class="col-md-8">
+        <label class="form-label">Número de cuenta del beneficiario</label>
+        <input type="text" name="accountNumber" class="form-control" required />
+    </div>
+    <div class="col-md-4">
+        <button type="submit" class="btn btn-primary">Agregar</button>
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">No tiene beneficiarios registrados.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Nombre</th><th>Cuenta</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var b in Model.Items)
+            {
+                <tr>
+                    <td>@b.BeneficiaryName</td>
+                    <td>@b.AccountNumber</td>
+                    <td>
+                        <form asp-action="BeneficiaryRemove" method="post" onsubmit="return confirm('¿Eliminar este beneficiario?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@b.Id" />
+                            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

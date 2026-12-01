@@ -1,0 +1,25 @@
+﻿@model FaweysBankingApp.Models.Client.PayCardClientFormModel
+@{ ViewData["Title"] = "Pago a tarjeta de crédito"; }
+
+<h1>Pago a tarjeta de crédito</h1>
+<form asp-action="PayCardPreview" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="AccountNumber" class="form-label"></label>
+        <input asp-for="AccountNumber" class="form-control" />
+        <span asp-validation-for="AccountNumber" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="CardNumber" class="form-label"></label>
+        <input asp-for="CardNumber" class="form-control" />
+        <span asp-validation-for="CardNumber" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Previsualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>
