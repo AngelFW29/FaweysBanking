@@ -28,7 +28,14 @@ namespace FaweysBankingApp.Controllers
         public async Task<IActionResult> Index()
         {
             var dto = await _cashierService.GetHomeAsync(CurrentUserId);
-            return View(dto);
+            var vm = new CashierHomeViewModel
+            {
+                TransactionsToday = dto.TransactionsToday,
+                PaymentsToday = dto.PaymentsToday,
+                DepositsToday = dto.DepositsToday,
+                WithdrawalsToday = dto.WithdrawalsToday
+            };
+            return View(vm);
         }
 
         [HttpGet]
