@@ -1,0 +1,35 @@
+﻿@model FaweysBankingApp.Models.Client.TransferToBeneficiaryViewModel
+@{ ViewData["Title"] = "Transferencia a beneficiario"; }
+
+<h1>Transferencia a beneficiario</h1>
+@if (Model.Beneficiaries.Count == 0)
+{
+    <div class="alert alert-warning">
+        No tiene beneficiarios registrados. <a asp-action="Beneficiaries">Agregue uno primero</a>.
+    </div>
+}
+<form asp-action="TransferToBeneficiaryPreview" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="FromAccount" class="form-label"></label>
+        <select asp-for="FromAccount" asp-items="Model.Accounts" class="form-select">
+            <option value="">-- Seleccione cuenta --</option>
+        </select>
+        <span asp-validation-for="FromAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="BeneficiaryId" class="form-label"></label>
+        <select asp-for="BeneficiaryId" asp-items="Model.Beneficiaries" class="form-select">
+            <option value="">-- Seleccione beneficiario --</option>
+        </select>
+        <span asp-validation-for="BeneficiaryId" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Previsualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>
