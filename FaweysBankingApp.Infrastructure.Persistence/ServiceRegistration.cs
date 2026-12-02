@@ -1,6 +1,6 @@
 ﻿using FaweysBankingApp.Core.Domain.Interfaces;
-using FaweysBankingApp.Infrastructure.Persistence.Repositories;
 using FaweysBankingApp.Infrastructure.Persistence.Contexts;
+using FaweysBankingApp.Infrastructure.Persistence.Repositories;
 using FaweysBankingApp.Infrastructure.Persistence.Seeds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -31,15 +31,21 @@ namespace FaweysBankingApp.Infrastructure.Persistence
 
                     (serviceProvider, opt) =>
                     {
-                        // opt.EnableSensitiveDataLogging();
                         opt.UseSqlServer(connectionString,
                         m => m.MigrationsAssembly(typeof(FaweysBankingAppContext).Assembly.FullName));
                     }
                 );
             }
             #endregion
+
+            #region Repositories
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+            services.AddScoped<ISavingsAccountRepository, SavingsAccountRepository>();
+            services.AddScoped<ICreditCardRepository, CreditCardRepository>();
+            services.AddScoped<IBeneficiaryRepository, BeneficiaryRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+            services.AddScoped<ITransactionRepository, TransactionRepository>();
+            #endregion
         }
 
         public static async Task RunPersistenceSeedAsync(this IServiceProvider service,

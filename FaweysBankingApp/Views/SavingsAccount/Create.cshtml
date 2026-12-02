@@ -1,0 +1,41 @@
+﻿@using FaweysBankingApp.Core.Application.ViewModels.SavingsAccount
+@model SaveSecondaryAccountViewModel
+@{
+    ViewData["Title"] = "Nueva cuenta secundaria";
+    string clientFullName = ViewBag.ClientFullName as string ?? Model.ClientId;
+}
+
+<h1>Asignar cuenta de ahorro secundaria</h1>
+<p class="text-muted">Paso 2 de 2: indique el balance inicial de la nueva cuenta.</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Cliente</dt>
+            <dd class="col-sm-9">@clientFullName</dd>
+            <dt class="col-sm-3">Tipo de cuenta</dt>
+            <dd class="col-sm-9">Secundaria</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Create" method="post" class="col-md-6">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="ClientId" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="InitialBalance" class="form-label"></label>
+        <input asp-for="InitialBalance" class="form-control" type="number"
+               step="0.01" min="0" placeholder="0.00" />
+        <span asp-validation-for="InitialBalance" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Guardar cuenta</button>
+    <a asp-action="SelectClient" class="btn btn-secondary">Cancelar</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

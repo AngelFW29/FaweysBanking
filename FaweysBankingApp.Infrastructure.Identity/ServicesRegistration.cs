@@ -52,6 +52,22 @@ namespace FaweysBankingApp.Infrastructure.Identity
                     }
                 };
             });
+            services.Configure<IdentityOptions>(opt =>
+            {
+                opt.Password.RequiredLength = 8;
+                opt.Password.RequireDigit = true;
+                opt.Password.RequireNonAlphanumeric = true;
+                opt.Password.RequireLowercase = true;
+                opt.Password.RequireUppercase = true;
+
+                opt.User.RequireUniqueEmail = true;
+            });
+
+            #region Services
+            services.AddHttpContextAccessor();
+            services.AddScoped<IUserQueryService, UserQueryService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            #endregion
 
             services.AddScoped<IUserLookupService, UserLookupService>();
             services.AddScoped<IWebAccountService, AccountServiceForWebApp>();

@@ -1,0 +1,42 @@
+@using FaweysBankingApp.Core.Application.ViewModels.CreditCard
+@model EditCreditLimitViewModel
+@{
+    ViewData["Title"] = "Cambiar límite de la tarjeta";
+    var culture = new System.Globalization.CultureInfo("es-DO");
+}
+
+<h1>Cambiar límite de la tarjeta</h1>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.MaskedCardNumber)</dt>
+            <dd class="col-sm-9">@Model.MaskedCardNumber</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
+            <dd class="col-sm-9">@Model.ClientFullName</dd>
+
+            <dt class="col-sm-3">Monto adeudado actual</dt>
+            <dd class="col-sm-9">@Model.CurrentDebt.ToString("C2", culture)</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="EditLimit" method="post" class="col-md-6">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CardId" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="CreditLimit" class="form-label"></label>
+        <input asp-for="CreditLimit" type="number" step="0.01" min="0.01" class="form-control" />
+        <span asp-validation-for="CreditLimit" class="text-danger"></span>
+        <div class="form-text">
+            El nuevo límite debe ser mayor que cero y no puede ser inferior al monto adeudado actual.
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+</form>
