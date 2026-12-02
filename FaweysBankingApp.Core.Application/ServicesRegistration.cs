@@ -17,6 +17,10 @@ namespace FaweysBankingApp.Core.Application
             services.AddScoped<IClientDebtService, ClientDebtService>();
             services.AddScoped<ICardService, CardService>();
             services.AddScoped<ISavingsService, SavingsService>();
+
+            services.AddScoped<IBankingService, BankingService>();
+            services.AddScoped<ICashierService, CashierService>();
+            services.AddScoped<IClientService, ClientService>();
         }
     }
 }
