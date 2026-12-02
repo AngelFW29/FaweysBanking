@@ -4,6 +4,8 @@ using FaweysBankingApp.Core.Application.Dtos.Operations;
 using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
+using FaweysBankingApp.Core.Domain.Entities;
+using FaweysBankingApp.Core.Domain.Interfaces;
 using FaweysBankingApp.Models.Client;
 using FaweysBankingApp.Models.Shared;
 using Microsoft.AspNetCore.Authorization;
@@ -17,11 +19,15 @@ namespace FaweysBankingApp.Controllers
     {
         private readonly IClientService _clientService;
         private readonly IBankingService _banking;
+        private readonly IGenericRepository<CreditCard> _cards;
 
-        public ClientHomeController(IClientService clientService, IBankingService banking)
+
+        public ClientHomeController(IClientService clientService, IBankingService banking, IGenericRepository<CreditCard> cards)
         {
             _clientService = clientService;
             _banking = banking;
+            _cards = cards;
+
         }
 
         private string CurrentUserId =>
@@ -445,6 +451,71 @@ namespace FaweysBankingApp.Controllers
             vm.DestinationAccounts = string.IsNullOrEmpty(vm.FromAccount)
                 ? all
                 : all.Where(x => x.Value != vm.FromAccount).ToList();
+        }
+
+        // Avance de efectivo
+        [HttpGet]
+        public IActionResult CashAdvance() => View(new CashAdvanceFormModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CashAdvancePreview(CashAdvanceFormModel form)
+        {
+            if (!ModelState.IsValid) return View("CashAdvance", form);
+            try
+            {
+                var cards = await _cards.FindAsync(c => c.CardNumber == form.CardNumber);
+                var card = cards.FirstOrDefault();
+                if (card is null || card.ClientId != CurrentUserId)
+                    throw new BusinessException("El número de tarjeta no corresponde a una tarjeta válida.");
+
+                var interest = Math.Round(form.Amount * 0.0625m, 2);
+                var total = Math.Round(form.Amount + interest, 2);
+                var available = card.CreditLimit - card.CurrentDebt;
+
+                if (total > available)
+                    throw new BusinessException("El avance solicitado excede el crédito disponible de la tarjeta seleccionada.");
+
+                ViewBag.Form = form;
+                ViewBag.Interest = interest;
+                ViewBag.Total = total;
+                return View("CashAdvancePreview");
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("CashAdvance", form);
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CashAdvanceConfirm(CashAdvanceFormModel form)
+        {
+            try
+            {
+                var cards = await _cards.FindAsync(c => c.CardNumber == form.CardNumber);
+                var card = cards.FirstOrDefault();
+                if (card is null || card.ClientId != CurrentUserId)
+                    throw new BusinessException("El número de tarjeta no corresponde a una tarjeta válida.");
+
+                var result = await _banking.CashAdvanceAsync(new CashAdvanceRequest
+                {
+                    CardId = card.Id,
+                    ToAccount = form.ToAccount,
+                    Amount = form.Amount,
+                    ActorUserId = CurrentUserId
+                });
+                TempData["Ok"] = result.EmailFailed
+                    ? "Avance realizado. No se pudo enviar el correo."
+                    : "Avance realizado correctamente.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (BusinessException ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return View("CashAdvance", form);
+            }
         }
     }
 }
