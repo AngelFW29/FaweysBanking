@@ -6,5 +6,7 @@ namespace FaweysBankingApp.Core.Application.Interfaces
     {
         Task<LoginResultDto> LoginAsync(LoginDto dto, CancellationToken cancellationToken = default);
         Task LogoutAsync();
+        Task<AccountResultDto> RequestPasswordResetAsync(string userName, CancellationToken cancellationToken = default);
+        Task<AccountResultDto> ValidatePasswordResetTokenAsync(string token, CancellationToken cancellationToken = default);
     }
 }

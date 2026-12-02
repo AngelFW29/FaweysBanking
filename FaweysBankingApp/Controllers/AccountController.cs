@@ -76,8 +76,58 @@ namespace FaweysBankingApp.Controllers
 
             TempData[result.Succeeded ? "SuccessMessage" : "ErrorMessage"] = result.Message;
             return RedirectToAction(nameof(Login));
-        }       
+        }
 
+        public IActionResult ForgotPassword() => View(new RequestPasswordResetViewModel());
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(RequestPasswordResetViewModel vm)
+        {
+            if (!ModelState.IsValid)
+                return View(vm);
+
+            var result = await _accountService.RequestPasswordResetAsync(vm.UserName);
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, result.Message);
+                return View(vm);
+            }
+
+            TempData["SuccessMessage"] = result.Message;
+            return RedirectToAction(nameof(Login));
+        }
+
+        public async Task<IActionResult> ResetPassword(string? token)
+        {
+            var result = await _accountService.ValidatePasswordResetTokenAsync(token ?? string.Empty);
+            if (!result.Succeeded)
+            {
+                TempData["ErrorMessage"] = result.Message;
+                return RedirectToAction(nameof(ForgotPassword));
+            }
+
+            return View(new ResetPasswordViewModel { Token = token! });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel vm)
+        {
+            if (!ModelState.IsValid)
+                return View(vm);
+
+            var result = await _accountService.ResetPasswordAsync(_mapper.Map<ResetPasswordDto>(vm));
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, result.Message);
+                return View(vm);
+            }
+
+            TempData["SuccessMessage"] = result.Message;
+            return RedirectToAction(nameof(Login));
+        }
+        
         #region Methods private
         private Roles? GetCurrentRole()
         {

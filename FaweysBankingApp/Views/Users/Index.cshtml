@@ -1,0 +1,73 @@
+﻿@model UserListViewModel
+
+@{
+	ViewData["Title"] = "Gestión de usuarios";
+}
+
+<h1 class="h3 mb-4">Gestión de usuarios</h1>
+
+<form asp-action="Index" method="get" class="row g-2 mb-3">
+	<div class="col-auto">
+		<select name="role" class="form-select">
+			<option value="" selected="@(Model.SelectedRole is null)">Todos</option>
+			<option value="@nameof(Roles.Administrador)" selected="@(Model.SelectedRole == nameof(Roles.Administrador))">Administrador</option>
+			<option value="@nameof(Roles.Cajero)" selected="@(Model.SelectedRole == nameof(Roles.Cajero))">Cajero</option>
+			<option value="@nameof(Roles.Cliente)" selected="@(Model.SelectedRole == nameof(Roles.Cliente))">Cliente</option>
+		</select>
+	</div>
+	<div class="col-auto">
+		<button type="submit" class="btn btn-outline-primary">Filtrar</button>
+	</div>
+</form>
+
+<div class="table-responsive">
+	<table class="table table-striped align-middle">
+		<thead>
+			<tr>
+				<th>Nombre de usuario</th>
+				<th>Cédula</th>
+				<th>Nombre</th>
+				<th>Apellido</th>
+				<th>Correo electrónico</th>
+				<th>Tipo de usuario</th>
+				<th>Estado</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var user in Model.Users.Data)
+			{
+				<tr>
+					<td>@user.UserName</td>
+					<td>@user.IdCard</td>
+					<td>@user.FirstName</td>
+					<td>@user.LastName</td>
+					<td>@user.Email</td>
+					<td>@user.Role</td>
+					<td>
+						<span class="badge @(user.IsActive ? "bg-success" : "bg-secondary")">
+							@(user.IsActive ? "Activo" : "Inactivo")
+						</span>
+					</td>
+				</tr>
+			}
+			@if (!Model.Users.Data.Any())
+			{
+				<tr><td colspan="7" class="text-center text-muted">No hay usuarios para mostrar.</td></tr>
+			}
+		</tbody>
+	</table>
+</div>
+
+@if (Model.Users.TotalPages > 1)
+{
+	<nav aria-label="Paginación">
+		<ul class="pagination">
+			@for (var i = 1; i <= Model.Users.TotalPages; i++)
+			{
+				<li class="page-item @(i == Model.Users.Page ? "active" : "")">
+					<a class="page-link" asp-action="Index" asp-route-role="@Model.SelectedRole" asp-route-page="@i">@i</a>
+				</li>
+			}
+		</ul>
+	</nav>
+}

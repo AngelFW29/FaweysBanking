@@ -1,8 +1,10 @@
 ﻿using FaweysBankingApp.Core.Application.Interfaces;
-using FaweysBankingApp.Infrastructure.Identity.Services;
 using FaweysBankingApp.Infrastructure.Identity.Contexts;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
+using FaweysBankingApp.Infrastructure.Identity.Errors;
 using FaweysBankingApp.Infrastructure.Identity.Seeds;
+using FaweysBankingApp.Infrastructure.Identity.Services;
+using FaweysBankingApp.Infrastructure.Identity.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -21,7 +23,10 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
             services.AddIdentity<AppUser, IdentityRole>()
                 .AddEntityFrameworkStores<IdentityContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+            .AddErrorDescriber<SpanishIdentityErrorDescriber>();
+
+            services.Configure<AppLinksSettings>(config.GetSection(AppLinksSettings.SectionName));
 
             services.ConfigureApplicationCookie(options =>
             {
@@ -52,6 +57,22 @@ namespace FaweysBankingApp.Infrastructure.Identity
                     }
                 };
             });
+            services.Configure<IdentityOptions>(opt =>
+            {
+                opt.Password.RequiredLength = 8;
+                opt.Password.RequireDigit = true;
+                opt.Password.RequireNonAlphanumeric = true;
+                opt.Password.RequireLowercase = true;
+                opt.Password.RequireUppercase = true;
+
+                opt.User.RequireUniqueEmail = true;
+            });
+
+            #region Services
+            services.AddHttpContextAccessor();
+            services.AddScoped<IUserQueryService, UserQueryService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            #endregion
 
             services.AddScoped<IUserLookupService, UserLookupService>();
             services.AddScoped<IWebAccountService, AccountServiceForWebApp>();
@@ -120,6 +141,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             });
 
             services.AddScoped<IUserTokenService, UserTokenService>();
+            services.AddScoped<IUserService, UserService>();
         }
         #endregion
     }
