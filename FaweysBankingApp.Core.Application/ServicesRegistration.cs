@@ -12,6 +12,10 @@ namespace FaweysBankingApp.Core.Application
             services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
             services.AddScoped<IProductNumberGenerator, ProductNumberGenerator>();
+            services.AddScoped<IDateTimeProvider, DateTimeProvider>();
+            services.AddScoped<ICvcService, CvcService>();
+            services.AddScoped<IClientDebtService, ClientDebtService>();
+            services.AddScoped<ICardService, CardService>();
             services.AddScoped<ISavingsService, SavingsService>();
         }
     }

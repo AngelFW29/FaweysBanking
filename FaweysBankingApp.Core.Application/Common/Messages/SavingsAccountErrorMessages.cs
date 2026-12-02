@@ -13,5 +13,7 @@
 
         public const string ClientWithoutActivePrimaryAccount =
             "No es posible cancelar la cuenta porque el cliente no tiene una cuenta principal activa para recibir los fondos.";
+        public const string ClientAlreadyHasActivePrimaryAccount =
+            "El cliente ya tiene una cuenta de ahorro principal activa.";
     }
 }

@@ -1,0 +1,36 @@
+@using FaweysBankingApp.Core.Application.ViewModels.CreditCard
+@model AssignCreditCardViewModel
+@{
+    ViewData["Title"] = "Nueva tarjeta de crédito";
+    string clientFullName = ViewBag.ClientFullName as string ?? Model.ClientId;
+}
+
+<h1>Asignar tarjeta de crédito</h1>
+<p class="text-muted">Paso 2 de 2: indique el límite de crédito de la nueva tarjeta.</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Cliente</dt>
+            <dd class="col-sm-9">@clientFullName</dd>
+            <dt class="col-sm-3">Estado inicial</dt>
+            <dd class="col-sm-9">Activa</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Assign" method="post" class="col-md-6">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="ClientId" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="CreditLimit" class="form-label"></label>
+        <input asp-for="CreditLimit" type="number" step="0.01" min="0.01" class="form-control" />
+        <span asp-validation-for="CreditLimit" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Asignar tarjeta</button>
+    <a asp-action="SelectClient" class="btn btn-secondary">Volver</a>
+</form>

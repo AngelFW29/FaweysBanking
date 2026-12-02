@@ -9,7 +9,8 @@ namespace FaweysBankingApp.Core.Application.Mappings.DtosAndViewModels
     {
         public SavingsAccountViewModelProfile()
         {
-            CreateMap<SavingsAccountFilterViewModel, SavingsAccountFilterDto>();
+            CreateMap<SavingsAccountFilterViewModel, SavingsAccountFilterDto>()
+                .ForMember(dest => dest.PageSize, opt => opt.Ignore());
             CreateMap<SavingsAccountDto, SavingsAccountViewModel>();
             CreateMap<ClientSelectionDto, ClientSelectionViewModel>();
 

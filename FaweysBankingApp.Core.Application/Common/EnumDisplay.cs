@@ -31,5 +31,19 @@ namespace FaweysBankingApp.Core.Application.Common
             AccountStatus.Cancelled => "Cancelada",
             _ => value.ToString()
         };
+
+        public static string For(CardStatus value) => value switch
+        {
+            CardStatus.Active => "Activa",
+            CardStatus.Cancelled => "Cancelada",
+            _ => value.ToString()
+        };
+
+        public static string For(ConsumptionStatus value) => value switch
+        {
+            ConsumptionStatus.Approved => "APROBADO",
+            ConsumptionStatus.Rejected => "RECHAZADO",
+            _ => value.ToString()
+        };
     }
 }
