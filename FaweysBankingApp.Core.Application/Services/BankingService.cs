@@ -370,7 +370,21 @@ public class BankingService : IBankingService
 
         var effective = Math.Round(Math.Min(r.Amount, card.CurrentDebt), 2);
         if (from.Balance < effective)
+        {
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.CreditCardPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = "****" + card.CardNumber[^4..],
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
+                SavingsAccountId = from.Id
+            });
+            await _uow.SaveChangesAsync();
             throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
@@ -469,7 +483,21 @@ public class BankingService : IBankingService
 
         var effective = Math.Round(Math.Min(r.Amount, totalPending), 2);
         if (from.Balance < effective)
+        {
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.LoanPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = loan.LoanNumber,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
+                SavingsAccountId = from.Id
+            });
+            await _uow.SaveChangesAsync();
             throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
