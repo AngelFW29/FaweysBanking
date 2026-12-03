@@ -23,4 +23,6 @@ public interface IBankingService
     // Transferencias
     Task<PreviewDto> PreviewTransferAsync(TransferRequest r);
     Task<OpResult> TransferAsync(TransferRequest r);
+
+    Task<OpResult> CashAdvanceAsync(CashAdvanceRequest r);
 }

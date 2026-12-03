@@ -1,0 +1,24 @@
+﻿@{
+    ViewData["Title"] = "Confirmar avance";
+    var form = (FaweysBankingApp.Models.Client.CashAdvanceFormModel)ViewBag.Form;
+    var interest = (decimal)ViewBag.Interest;
+    var total = (decimal)ViewBag.Total;
+}
+
+<h1>¿Está seguro que desea realizar este avance?</h1>
+<ul>
+    <li><strong>Tarjeta:</strong> ****@form.CardNumber.Substring(form.CardNumber.Length - 4)</li>
+    <li><strong>Cuenta destino:</strong> @form.ToAccount</li>
+    <li><strong>Monto del avance:</strong> RD$@form.Amount.ToString("N2")</li>
+    <li><strong>Interés (6.25%):</strong> RD$@interest.ToString("N2")</li>
+    <li><strong>Total cargado a la tarjeta:</strong> RD$@total.ToString("N2")</li>
+</ul>
+
+<form asp-action="CashAdvanceConfirm" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="CardNumber" value="@form.CardNumber" />
+    <input type="hidden" name="ToAccount" value="@form.ToAccount" />
+    <input type="hidden" name="Amount" value="@form.Amount" />
+    <button type="submit" class="btn btn-success">Confirmar</button>
+    <a asp-action="CashAdvance" class="btn btn-secondary">Cancelar</a>
+</form>

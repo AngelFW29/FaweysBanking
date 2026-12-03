@@ -7,9 +7,8 @@
 
 			@if (User.Identity?.IsAuthenticated == true)
 			{
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-						data-bs-target="#mainMenu" aria-controls="mainMenu"
-						aria-expanded="false" aria-label="Menú">
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" 
+					data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Menú">
 					<span class="navbar-toggler-icon"></span>
 				</button>
 
@@ -46,7 +45,7 @@
 								</ul>
 							</li>
 							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Beneficiaries">Beneficiarios</a></li>
-							<li class="nav-item"><a class="nav-link" href="#">Avance de efectivo</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="CashAdvance">Avance de efectivo</a></li>
 							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="OwnTransfer">Transferencia</a></li>
 						}
 					</ul>

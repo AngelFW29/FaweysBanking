@@ -10,12 +10,15 @@ namespace FaweysBankingApp.Core.Application.Services;
 
 public class BankingService : IBankingService
 {
+    private const decimal CashAdvanceRate = 0.0625m;
+
     private readonly IGenericRepository<SavingsAccount> _accounts;
     private readonly IGenericRepository<Transaction> _transactions;
     private readonly IGenericRepository<Beneficiary> _beneficiaries;
     private readonly IGenericRepository<CreditCard> _creditCards;
     private readonly IGenericRepository<Loan> _loans;
     private readonly IGenericRepository<LoanInstallment> _loanInstallments;
+    private readonly IGenericRepository<CardConsumption> _consumptions;
     private readonly IUnitOfWork _uow;
     private readonly IEmailService _emailService;
     private readonly IUserLookupService _userLookup;
@@ -27,8 +30,8 @@ public class BankingService : IBankingService
         IGenericRepository<Beneficiary> beneficiaries,
         IGenericRepository<CreditCard> creditCards,
         IGenericRepository<Loan> loans,                         
-        IGenericRepository<LoanInstallment> loanInstallments,  
-
+        IGenericRepository<LoanInstallment> loanInstallments,
+        IGenericRepository<CardConsumption> consumptions,
         IUnitOfWork uow,
         IEmailService emailService,
         IUserLookupService userLookup,
@@ -40,6 +43,7 @@ public class BankingService : IBankingService
         _creditCards = creditCards;
         _loans = loans;
         _loanInstallments = loanInstallments;
+        _consumptions = consumptions;
         _uow = uow;
         _emailService = emailService;
         _userLookup = userLookup;
@@ -366,7 +370,21 @@ public class BankingService : IBankingService
 
         var effective = Math.Round(Math.Min(r.Amount, card.CurrentDebt), 2);
         if (from.Balance < effective)
+        {
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.CreditCardPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = "****" + card.CardNumber[^4..],
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
+                SavingsAccountId = from.Id
+            });
+            await _uow.SaveChangesAsync();
             throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
@@ -465,7 +483,21 @@ public class BankingService : IBankingService
 
         var effective = Math.Round(Math.Min(r.Amount, totalPending), 2);
         if (from.Balance < effective)
+        {
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = effective,
+                Type = TransactionType.Debit,
+                Status = TransactionStatus.Rejected,
+                Operation = OperationType.LoanPayment,
+                Origin = from.AccountNumber,
+                Beneficiary = loan.LoanNumber,
+                ResponsibleUserId = r.CashierId ?? r.ActorUserId,
+                SavingsAccountId = from.Id
+            });
+            await _uow.SaveChangesAsync();
             throw new BusinessException("El monto ingresado excede el saldo disponible de la cuenta.");
+        }
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
@@ -520,6 +552,75 @@ public class BankingService : IBankingService
             ok &= await TrySendAsync(from.ClientId,
                 $"Pago realizado al préstamo {loan.LoanNumber}",
                 $"Se debitó RD${effective:N2} de su cuenta {from.AccountNumber}.");
+
+        return new OpResult(!ok);
+    }
+
+    // ---------------- AVANCE DE EFECTIVO ----------------
+    public async Task<OpResult> CashAdvanceAsync(CashAdvanceRequest r)
+    {
+        if (r.Amount <= 0) throw new BusinessException("El monto del avance debe ser mayor que cero.");
+
+        var card = await _creditCards.GetByIdAsync(r.CardId);
+        if (card is null || card.ClientId != r.ActorUserId)
+            throw new BusinessException("La tarjeta seleccionada no se encuentra activa.");
+        if (card.Status != CardStatus.Active)
+            throw new BusinessException("La tarjeta seleccionada no se encuentra activa.");
+
+        var acc = await GetActiveAccountOrThrowAsync(r.ToAccount, "destino");
+        if (acc.ClientId != r.ActorUserId)
+            throw new BusinessException("La cuenta de ahorro seleccionada no pertenece al cliente autenticado.");
+
+        var amount = Math.Round(r.Amount, 2);
+        var interest = Math.Round(amount * CashAdvanceRate, 2);
+        var total = Math.Round(amount + interest, 2);
+
+        var available = card.CreditLimit - card.CurrentDebt;
+        if (total > available)
+        {
+            await _consumptions.AddAsync(new CardConsumption
+            {
+                CreditCardId = card.Id,
+                Amount = total,
+                Status = ConsumptionStatus.Rejected
+            });
+            await _uow.SaveChangesAsync();
+            throw new BusinessException("El avance solicitado excede el crédito disponible de la tarjeta seleccionada.");
+        }
+
+        await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            card.CurrentDebt = Math.Round(card.CurrentDebt + total, 2);
+            acc.Balance = Math.Round(acc.Balance + amount, 2);
+            await _creditCards.UpdateAsync(card);
+            await _accounts.UpdateAsync(acc);
+
+            await _consumptions.AddAsync(new CardConsumption
+            {
+                CreditCardId = card.Id,
+                Amount = total,
+                Status = ConsumptionStatus.Approved
+            });
+
+            await _transactions.AddAsync(new Transaction
+            {
+                Amount = amount,
+                Type = TransactionType.Credit,
+                Status = TransactionStatus.Approved,
+                Operation = OperationType.CashAdvance,
+                Origin = "****" + card.CardNumber[^4..],
+                Beneficiary = acc.AccountNumber,
+                ResponsibleUserId = r.ActorUserId,
+                SavingsAccountId = acc.Id
+            });
+        });
+
+        _logger.LogInformation("Avance tarjeta ****{Card} monto {Amount} interés {Interest} cliente {Client}",
+            card.CardNumber[^4..], amount, interest, r.ActorUserId);
+
+        var ok = await TrySendAsync(card.ClientId,
+            $"Avance de efectivo desde su tarjeta ****{card.CardNumber[^4..]}",
+            $"Se realizó un avance. Monto: RD${amount:N2}. Interés (6.25%): RD${interest:N2}. Total cargado: RD${total:N2}. Cuenta destino: {acc.AccountNumber}.");
 
         return new OpResult(!ok);
     }

@@ -364,3 +364,7 @@ FodyWeavers.xsd
 
 # Configuración local con credenciales
 appsettings.Development.json
+
+# Logs de Serilog
+logs/
+
