@@ -41,6 +41,7 @@ namespace FaweysBankingApp.Infrastructure.Persistence
             #region Repositories
             services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
             services.AddScoped<ISavingsAccountRepository, SavingsAccountRepository>();
+            services.AddScoped<ICreditCardRepository, CreditCardRepository>();
             services.AddScoped<IBeneficiaryRepository, BeneficiaryRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<ITransactionRepository, TransactionRepository>();

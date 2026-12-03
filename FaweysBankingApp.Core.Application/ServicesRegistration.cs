@@ -16,6 +16,10 @@ namespace FaweysBankingApp.Core.Application
 
             services.AddScoped<IProductNumberGenerator, ProductNumberGenerator>();
             services.AddScoped<ISavingsService, SavingsService>();
+            services.AddScoped<IDateTimeProvider, DateTimeProvider>();
+            services.AddScoped<ICvcService, CvcService>();
+            services.AddScoped<IClientDebtService, ClientDebtService>();
+            services.AddScoped<ICardService, CardService>();
         }
     }
 }

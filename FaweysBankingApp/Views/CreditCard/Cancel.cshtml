@@ -1,0 +1,45 @@
+@using FaweysBankingApp.Core.Application.Common.Messages
+@using FaweysBankingApp.Core.Application.ViewModels.CreditCard
+@model CancelCreditCardViewModel
+@{
+    ViewData["Title"] = "Cancelar tarjeta de crédito";
+    var culture = new System.Globalization.CultureInfo("es-DO");
+}
+
+<h1>Cancelar tarjeta de crédito</h1>
+
+<div class="alert alert-warning">
+    @Model.ConfirmationMessage
+    La tarjeta quedará en estado <strong>Cancelada</strong> y no podrá utilizarse nuevamente.
+    Esta acción no se puede revertir.
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.MaskedCardNumber)</dt>
+            <dd class="col-sm-9">@Model.MaskedCardNumber</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
+            <dd class="col-sm-9">@Model.ClientFullName</dd>
+
+            <dt class="col-sm-3">Monto adeudado</dt>
+            <dd class="col-sm-9">@Model.CurrentDebt.ToString("C2", culture)</dd>
+        </dl>
+    </div>
+</div>
+
+@if (Model.CurrentDebt > 0m)
+{
+    <div class="alert alert-danger">@CardMessages.CannotCancelWithDebt</div>
+}
+
+<form asp-action="Cancel" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CardId" />
+
+    <button type="submit" class="btn btn-danger" disabled="@(Model.CurrentDebt > 0m)">
+        Confirmar cancelación
+    </button>
+    <a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+</form>

@@ -13,6 +13,10 @@ namespace FaweysBankingApp.Core.Application.Mappings.DtosAndViewModels
             CreateMap<ResetPasswordViewModel, ResetPasswordDto>();
             CreateMap<UserDto, UserViewModel>();
             CreateMap<PagedResult<UserDto>, PagedResult<UserViewModel>>();
+            CreateMap<CreateUserViewModel, CreateUserDto>()
+                .ForMember(d => d.Role, o => o.MapFrom(s => s.Role!.Value));
+            CreateMap<UserDto, EditUserViewModel>();
+            CreateMap<EditUserViewModel, EditUserDto>();
         }
     }
 }

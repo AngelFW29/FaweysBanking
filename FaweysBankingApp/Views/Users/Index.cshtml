@@ -3,8 +3,35 @@
 @{
 	ViewData["Title"] = "Gestión de usuarios";
 }
+@{
+	var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
 
 <h1 class="h3 mb-4">Gestión de usuarios</h1>
+
+<a asp-action="Create" class="btn btn-primary mb-3">Crear usuario</a>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+	<div class="alert alert-success">
+		@successMessage
+		<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+	</div>
+}
+@if (TempData["WarningMessage"] is string warningMessage)
+{
+	<div class="alert alert-warning">
+		@warningMessage
+		<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+	</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+	<div class="alert alert-danger">
+		@errorMessage
+		<button type="button" class="btn-close float-end" data-bs-dismiss="alert"></button>
+	</div>
+}
 
 <form asp-action="Index" method="get" class="row g-2 mb-3">
 	<div class="col-auto">
@@ -31,13 +58,20 @@
 				<th>Correo electrónico</th>
 				<th>Tipo de usuario</th>
 				<th>Estado</th>
+				<th>Acciones</th>
 			</tr>
 		</thead>
 		<tbody>
 			@foreach (var user in Model.Users.Data)
 			{
 				<tr>
-					<td>@user.UserName</td>
+					<td>
+						@user.UserName
+						@if (user.Id == currentUserId)
+						{
+							<span class="badge bg-info text-dark ms-1">Mi usuario</span>
+						}
+					</td>
 					<td>@user.IdCard</td>
 					<td>@user.FirstName</td>
 					<td>@user.LastName</td>
@@ -48,11 +82,17 @@
 							@(user.IsActive ? "Activo" : "Inactivo")
 						</span>
 					</td>
+					<td class="text-nowrap">
+						<a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+						<a asp-action="ChangeStatus" asp-route-id="@user.Id" class="btn btn-sm btn-outline-secondary">
+							@(user.IsActive ? "Inactivar" : "Activar")
+						</a>
+					</td>
 				</tr>
 			}
 			@if (!Model.Users.Data.Any())
 			{
-				<tr><td colspan="7" class="text-center text-muted">No hay usuarios para mostrar.</td></tr>
+				<tr><td colspan="8" class="text-center text-muted">No hay usuarios para mostrar.</td></tr>
 			}
 		</tbody>
 	</table>

@@ -19,9 +19,7 @@ namespace FaweysBankingApp.Core.Application.Services
 
         private readonly ISavingsAccountRepository _savingsAccounts;
         private readonly ITransactionRepository _transactions;
-        private readonly IGenericRepository<Loan> _loans;
-        private readonly IGenericRepository<LoanInstallment> _loanInstallments;
-        private readonly IGenericRepository<CreditCard> _creditCards;
+        private readonly IClientDebtService _clientDebtService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IUserQueryService _userQueryService;
         private readonly ICurrentUserService _currentUserService;
@@ -32,21 +30,17 @@ namespace FaweysBankingApp.Core.Application.Services
         public SavingsService(
             ISavingsAccountRepository savingsAccounts,
             ITransactionRepository transactions,
-            IGenericRepository<Loan> loans,
-            IGenericRepository<LoanInstallment> loanInstallments,
-            IGenericRepository<CreditCard> creditCards,
             IUnitOfWork unitOfWork,
             IUserQueryService userQueryService,
             ICurrentUserService currentUserService,
             IProductNumberGenerator numberGenerator,
+            IClientDebtService clientDebtService,
             IMapper mapper,
             ILogger<SavingsService> logger)
         {
             _savingsAccounts = savingsAccounts ?? throw new ArgumentNullException(nameof(savingsAccounts));
             _transactions = transactions ?? throw new ArgumentNullException(nameof(transactions));
-            _loans = loans ?? throw new ArgumentNullException(nameof(loans));
-            _loanInstallments = loanInstallments ?? throw new ArgumentNullException(nameof(loanInstallments));
-            _creditCards = creditCards ?? throw new ArgumentNullException(nameof(creditCards));
+            _clientDebtService = clientDebtService ?? throw new ArgumentNullException(nameof(clientDebtService));
             _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
             _userQueryService = userQueryService ?? throw new ArgumentNullException(nameof(userQueryService));
             _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
@@ -179,9 +173,10 @@ namespace FaweysBankingApp.Core.Application.Services
                 return [];
             }
 
-            IReadOnlyDictionary<string, decimal> debts = await GetTotalDebtByClientAsync(
-                clients.Select(client => client.ClientId).ToList(),
-                cancellationToken);
+            IReadOnlyDictionary<string, decimal> debts =
+                await _clientDebtService.GetTotalDebtByClientIdsAsync(
+                    clients.Select(client => client.ClientId),
+                    cancellationToken);
 
             return clients
                 .Select(client => new ClientSelectionDto
@@ -201,7 +196,97 @@ namespace FaweysBankingApp.Core.Application.Services
         {
             _ = await GetValidatedClientOrThrowAsync(clientId, cancellationToken);
         }
+        public async Task<SavingsAccountDto> CreatePrimaryAccountAsync(
+            string clientId,
+            decimal initialAmount,
+            string? createdByUserId,
+            CancellationToken cancellationToken = default)
+        {
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
 
+            if (initialAmount < 0m)
+            {
+                throw new BusinessException("El balance inicial no puede ser negativo.");
+            }
+
+            SavingsAccount? existingPrimary = await _savingsAccounts.GetActivePrimaryByClientAsync(
+                client.ClientId,
+                cancellationToken);
+
+            if (existingPrimary is not null)
+            {
+                throw new BusinessException(
+                    SavingsAccountErrorMessages.ClientAlreadyHasActivePrimaryAccount);
+            }
+
+            string? responsibleUserId = string.IsNullOrWhiteSpace(createdByUserId)
+                ? _currentUserService.UserId
+                : createdByUserId.Trim();
+
+            if (string.IsNullOrWhiteSpace(responsibleUserId))
+            {
+                throw new InvalidOperationException(
+                    "No se pudo identificar al usuario que registra la cuenta.");
+            }
+
+            SavingsAccount? createdAccount = null;
+
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                string accountNumber = await _numberGenerator.GenerateSavingsAccountNumberAsync(cancellationToken);
+
+                SavingsAccount account = new()
+                {
+                    AccountNumber = accountNumber,
+                    ClientId = client.ClientId,
+                    Balance = initialAmount,
+                    Type = AccountType.Primary,
+                    Status = AccountStatus.Active,
+                    CreatedByUserId = responsibleUserId,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                if (initialAmount > 0m)
+                {
+                    account.Transactions.Add(new Transaction
+                    {
+                        Amount = initialAmount,
+                        Type = TransactionType.Credit,
+                        Status = TransactionStatus.Approved,
+                        Operation = OperationType.InitialBalance,
+                        Origin = "APERTURA",
+                        Beneficiary = accountNumber,
+                        ResponsibleUserId = responsibleUserId,
+                        CreatedAt = account.CreatedAt
+                    });
+                }
+
+                await _savingsAccounts.AddAsync(account, cancellationToken);
+                await _unitOfWork.SaveChangesAsync();
+
+                createdAccount = account;
+            });
+
+            if (createdAccount is null)
+            {
+                throw new InvalidOperationException("La cuenta principal no pudo ser creada.");
+            }
+
+            SavingsAccountDto result = _mapper.Map<SavingsAccountDto>(createdAccount);
+            result.ClientFullName = client.FullName;
+
+            _logger.LogInformation(
+                "Cuenta principal creada. Usuario={UserId}, Rol={Role}, CorrelationId={CorrelationId}, " +
+                "Cliente={ClientId}, Cuenta=****{AccountLast4}, BalanceInicial={Balance}, Resultado=OK.",
+                responsibleUserId,
+                _currentUserService.Role,
+                _currentUserService.CorrelationId,
+                client.ClientId,
+                createdAccount.AccountNumber[^4..],
+                initialAmount);
+
+            return result;
+        }
         public async Task<SavingsAccountDto> CreateSecondaryAccountAsync(
             SaveSavingsAccountDto dto,
             CancellationToken cancellationToken = default)
@@ -274,17 +359,6 @@ namespace FaweysBankingApp.Core.Application.Services
 
             return result;
         }
-
-        /// <summary>
-        /// Obtiene la cabecera de la cuenta y su página de transacciones, de la más
-        /// reciente a la más antigua, con un máximo de 20 por página.
-        /// </summary>
-        /// <remarks>
-        /// Supuesto: el documento no define un mensaje para "cuenta inexistente" en el
-        /// detalle; se reutiliza el de la cancelación: "La cuenta seleccionada no existe.".
-        /// La WebApp no menciona paginación para esta pantalla, pero la API sí y el
-        /// requisito técnico general exige listados paginados con máximo 20.
-        /// </remarks>
         public async Task<SavingsAccountDetailDto> GetDetailAsync(
             string accountNumber,
             int page,
@@ -328,12 +402,6 @@ namespace FaweysBankingApp.Core.Application.Services
                 }
             };
         }
-
-        /// <summary>
-        /// Valida que una cuenta pueda cancelarse y devuelve su DTO para la pantalla
-        /// de confirmación. Orden del documento: existe → activa → secundaria →
-        /// el cliente tiene una cuenta principal activa.
-        /// </summary>
         public async Task<SavingsAccountDto> ValidateCancellationAsync(
             string accountNumber,
             CancellationToken cancellationToken = default)
@@ -348,19 +416,6 @@ namespace FaweysBankingApp.Core.Application.Services
 
             return dto;
         }
-
-        /// <summary>
-        /// Cancela una cuenta secundaria activa. Si tiene balance, lo transfiere a la
-        /// cuenta principal del mismo cliente dentro de la misma transacción de base
-        /// de datos: un DÉBITO en la secundaria y un CRÉDITO en la principal.
-        /// </summary>
-        /// <remarks>
-        /// Concurrencia: el modelo actual no tiene token de concurrencia (RowVersion o
-        /// equivalente) en <see cref="SavingsAccount"/>. Entre leer el balance y guardar,
-        /// otra operación podría modificarlo; el riesgo residual queda documentado para
-        /// corregirse con un token de concurrencia en una tarea posterior. No se elimina
-        /// la cuenta ni sus transacciones: solo se cambia el estado a Cancelada.
-        /// </remarks>
         public async Task CancelAsync(
             string accountNumber,
             CancellationToken cancellationToken = default)
@@ -464,10 +519,74 @@ namespace FaweysBankingApp.Core.Application.Services
                 throw;
             }
         }
+        public async Task<SavingsAccountDto> AddToPrimaryAccountAsync(string clientId, decimal amount, string? createdByUserId, CancellationToken cancellationToken = default)
+        {
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
 
-        private async Task<ClientSummaryDto> GetValidatedClientOrThrowAsync(
-            string? clientId,
-            CancellationToken cancellationToken)
+            if (amount <= 0m)
+                throw new BusinessException("El monto adicional debe ser mayor que cero.");
+
+            string responsibleUserId = ResolveResponsibleUserId(createdByUserId);
+
+            SavingsAccount? updatedAccount = null;
+
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                SavingsAccount account = await _savingsAccounts.GetTrackedActivePrimaryByClientAsync(
+                    client.ClientId,
+                    cancellationToken)
+                    ?? throw new BusinessException("El cliente no tiene una cuenta de ahorro principal activa.");
+
+                account.Balance += amount;
+
+                await _transactions.AddAsync(new Transaction
+                {
+                    SavingsAccountId = account.Id,
+                    Amount = amount,
+                    Type = TransactionType.Credit,
+                    Status = TransactionStatus.Approved,
+                    Operation = OperationType.AdminCredit,
+                    Origin = AdminAdjustmentOrigin,
+                    Beneficiary = account.AccountNumber,
+                    ResponsibleUserId = responsibleUserId
+                }, cancellationToken);
+
+                await _unitOfWork.SaveChangesAsync();
+
+                updatedAccount = account;
+            });
+
+            if (updatedAccount is null)
+                throw new InvalidOperationException("El monto adicional no pudo ser aplicado.");
+
+            SavingsAccountDto result = _mapper.Map<SavingsAccountDto>(updatedAccount);
+            result.ClientFullName = client.FullName;
+
+            _logger.LogInformation(
+                "Monto adicional aplicado. Usuario={UserId}, Rol={Role}, CorrelationId={CorrelationId}, " +
+                "Cliente={ClientId}, Cuenta=****{AccountLast4}, Monto={Amount}, Resultado=OK.",
+                responsibleUserId,
+                _currentUserService.Role,
+                _currentUserService.CorrelationId,
+                client.ClientId,
+                updatedAccount.AccountNumber[^4..],
+                amount);
+
+            return result;
+        }
+
+        private async Task<ClientSummaryDto> GetActiveClientOrThrowAsync(string? clientId, CancellationToken cancellationToken)
+        {
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
+
+            if (!client.IsActive)
+            {
+                throw new BusinessException("Solo se puede asignar cuentas de ahorro a clientes activos.");
+            }
+
+            return client;
+        }
+        private async Task<ClientSummaryDto> GetClientOrThrowAsync(string? clientId, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(clientId))
             {
@@ -478,15 +597,25 @@ namespace FaweysBankingApp.Core.Application.Services
                 clientId.Trim(),
                 cancellationToken);
 
-            if (client is null)
-            {
-                throw new BusinessException("El cliente seleccionado no existe.");
-            }
+            return client ?? throw new BusinessException("El cliente seleccionado no existe.");
+        }
+        private string ResolveResponsibleUserId(string? createdByUserId)
+        {
+            string? responsibleUserId = string.IsNullOrWhiteSpace(createdByUserId)
+                ? _currentUserService.UserId
+                : createdByUserId.Trim();
 
-            if (!client.IsActive)
-            {
-                throw new BusinessException("Solo se puede asignar cuentas de ahorro a clientes activos.");
-            }
+            if (string.IsNullOrWhiteSpace(responsibleUserId))
+                throw new InvalidOperationException("No se pudo identificar al usuario que registra la operación.");
+
+            return responsibleUserId;
+        }
+
+        private async Task<ClientSummaryDto> GetValidatedClientOrThrowAsync(
+            string? clientId,
+            CancellationToken cancellationToken)
+        {
+            ClientSummaryDto client = await GetActiveClientOrThrowAsync(clientId, cancellationToken);
 
             SavingsAccount? primaryAccount = await _savingsAccounts.GetActivePrimaryByClientAsync(
                 client.ClientId,
@@ -500,7 +629,6 @@ namespace FaweysBankingApp.Core.Application.Services
 
             return client;
         }
-
         private async Task<IReadOnlyDictionary<string, string>> GetClientNamesAsync(
             IReadOnlyList<SavingsAccount> accounts,
             CancellationToken cancellationToken)
@@ -516,62 +644,6 @@ namespace FaweysBankingApp.Core.Application.Services
             }
 
             return await _userQueryService.GetNamesByIdsAsync(clientIds, cancellationToken);
-        }
-
-        private async Task<IReadOnlyDictionary<string, decimal>> GetTotalDebtByClientAsync(
-            IReadOnlyCollection<string> clientIds,
-            CancellationToken cancellationToken)
-        {
-            Dictionary<string, decimal> debts = clientIds
-                .Distinct()
-                .ToDictionary(id => id, _ => 0m);
-
-            if (debts.Count == 0)
-            {
-                return debts;
-            }
-
-            List<string> ids = debts.Keys.ToList();
-
-            IReadOnlyList<Loan> loans = await _loans.FindAsync(
-                loan => ids.Contains(loan.ClientId) && loan.Status == LoanStatus.Active,
-                cancellationToken);
-
-            if (loans.Count > 0)
-            {
-                List<int> loanIds = loans.Select(loan => loan.Id).ToList();
-
-                IReadOnlyList<LoanInstallment> installments = await _loanInstallments.FindAsync(
-                    installment => loanIds.Contains(installment.LoanId) &&
-                                   installment.PaymentStatus != InstallmentPaymentStatus.Paid,
-                    cancellationToken);
-
-                foreach (Loan loan in loans)
-                {
-                    decimal pending = installments
-                        .Where(installment => installment.LoanId == loan.Id)
-                        .Sum(installment => installment.PendingAmount);
-
-                    if (debts.ContainsKey(loan.ClientId))
-                    {
-                        debts[loan.ClientId] += pending;
-                    }
-                }
-            }
-
-            IReadOnlyList<CreditCard> cards = await _creditCards.FindAsync(
-                card => ids.Contains(card.ClientId) && card.Status == CardStatus.Active,
-                cancellationToken);
-
-            foreach (CreditCard card in cards)
-            {
-                if (debts.ContainsKey(card.ClientId))
-                {
-                    debts[card.ClientId] += card.CurrentDebt;
-                }
-            }
-
-            return debts;
         }
 
         private static int NormalizePage(int page)
@@ -657,5 +729,6 @@ namespace FaweysBankingApp.Core.Application.Services
             string normalized = value.Trim();
             return normalized.Length <= 4 ? normalized : normalized[^4..];
         }
+        private const string AdminAdjustmentOrigin = "AJUSTE ADMINISTRATIVO";
     }
 }
