@@ -1,3 +1,4 @@
+using FaweysBankingApi.Handlers;
 using FaweysBankingApp.Core.Application;
 using FaweysBankingApp.Infrastructure.Identity;
 using FaweysBankingApp.Infrastructure.Persistence;
@@ -5,17 +6,18 @@ using FaweysBankingApp.Infrastructure.Shared;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options => options.SuppressModelStateInvalidFilter = true);
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // Registrar capas
 builder.Services.AddPersistenceLayer(builder.Configuration);
 builder.Services.AddIdentityForWebApi(builder.Configuration);
 builder.Services.AddSharedLayer(builder.Configuration);
 builder.Services.AddApplicationLayer();
+builder.Services.AddApplicationLayerForWebApi();
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -24,6 +26,8 @@ var app = builder.Build();
 // await app.Services.RunPersistenceSeedAsync(adminId, clientId, commerceUserId);
 
 // Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
