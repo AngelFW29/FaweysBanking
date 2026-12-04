@@ -34,5 +34,6 @@ namespace FaweysBankingApp.Core.Application.Interfaces
         Task CancelAsync(
             string accountNumber,
             CancellationToken cancellationToken = default);
+        Task<SavingsAccountDto> AddToPrimaryAccountAsync(string clientId, decimal amount, string? createdByUserId, CancellationToken cancellationToken = default);
     }
 }

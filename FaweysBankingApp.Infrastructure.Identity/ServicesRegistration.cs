@@ -1,15 +1,20 @@
 ﻿using FaweysBankingApp.Core.Application.Interfaces;
-using FaweysBankingApp.Infrastructure.Identity.Services;
 using FaweysBankingApp.Infrastructure.Identity.Contexts;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
+using FaweysBankingApp.Infrastructure.Identity.Errors;
 using FaweysBankingApp.Infrastructure.Identity.Seeds;
+using FaweysBankingApp.Infrastructure.Identity.Services;
+using FaweysBankingApp.Infrastructure.Identity.Settings;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
+using System.Text;
 
 namespace FaweysBankingApp.Infrastructure.Identity
 {
@@ -21,7 +26,11 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
             services.AddIdentity<AppUser, IdentityRole>()
                 .AddEntityFrameworkStores<IdentityContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+                .AddErrorDescriber<SpanishIdentityErrorDescriber>();
+
+            #region Configurations
+            services.Configure<AppLinksSettings>(config.GetSection(AppLinksSettings.SectionName));
 
             services.ConfigureApplicationCookie(options =>
             {
@@ -51,29 +60,77 @@ namespace FaweysBankingApp.Infrastructure.Identity
                         await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
                     }
                 };
-            });
-            services.Configure<IdentityOptions>(opt =>
-            {
-                opt.Password.RequiredLength = 8;
-                opt.Password.RequireDigit = true;
-                opt.Password.RequireNonAlphanumeric = true;
-                opt.Password.RequireLowercase = true;
-                opt.Password.RequireUppercase = true;
-
-                opt.User.RequireUniqueEmail = true;
-            });
-
-            #region Services
-            services.AddHttpContextAccessor();
-            services.AddScoped<IUserQueryService, UserQueryService>();
-            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            });            
             #endregion
 
-            services.AddScoped<IUserLookupService, UserLookupService>();
+            #region Services
             services.AddScoped<IWebAccountService, AccountServiceForWebApp>();
+            #endregion
         }
         public static void AddIdentityForWebApi(this IServiceCollection services, IConfiguration config)
-        { GeneralConfiguration(services, config); }
+        {
+            GeneralConfiguration(services, config);
+
+            var jwtSettings = config.GetSection(JwtSettings.SectionName).Get<JwtSettings>();
+            if (jwtSettings is null || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
+                throw new InvalidOperationException("JwtSettings:SecretKey is not configured or has fewer than 32 characters.");
+
+            services.Configure<JwtSettings>(config.GetSection(JwtSettings.SectionName));
+
+            services.AddIdentityCore<AppUser>()
+                .AddRoles<IdentityRole>()
+                .AddEntityFrameworkStores<IdentityContext>()
+                .AddDefaultTokenProviders()
+                .AddErrorDescriber<SpanishIdentityErrorDescriber>();                       
+
+            services.AddAuthentication(options =>
+            {
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            })           
+            .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = context =>
+            {
+                context.HandleResponse();
+                return JwtErrorResponses.WriteAsync(
+                    context.HttpContext,
+                    StatusCodes.Status401Unauthorized,
+                    "No autorizado",
+                    "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2",
+                    JwtErrorResponses.UnauthorizedMessage);
+            },
+            OnForbidden = context => JwtErrorResponses.WriteAsync(
+                context.HttpContext,
+                StatusCodes.Status403Forbidden,
+                "Acceso denegado",
+                "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.4",
+                JwtErrorResponses.ForbiddenMessage)
+        };
+    });
+
+            #region Service
+            services.AddScoped<IJwtService, JwtService>();
+            services.AddScoped<IApiAccountService, AccountServiceForWebApi>();
+            #endregion
+        }
         public static async Task<(string AdminId, string ClientId, string CommerceUserId)> RunIdentitySeedAsync(this IServiceProvider service)
         {
             using var scope = service.CreateScope();
@@ -124,6 +181,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             }
             #endregion
 
+            #region Configurations
             services.Configure<IdentityOptions>(opt =>
             {
                 opt.Password.RequiredLength = 8;
@@ -134,8 +192,17 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
                 opt.User.RequireUniqueEmail = true;
             });
+            services.AddHttpContextAccessor();
+            #endregion
 
+            #region Services
             services.AddScoped<IUserTokenService, UserTokenService>();
+            services.AddScoped<IUserService, UserService>();
+
+            services.AddScoped<IUserQueryService, UserQueryService>();
+            services.AddScoped<IUserLookupService, UserLookupService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            #endregion 
         }
         #endregion
     }
