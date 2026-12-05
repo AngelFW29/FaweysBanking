@@ -40,7 +40,10 @@ namespace FaweysBankingApp.Core.Application
 
             services.AddValidatorsFromAssembly(assembly);
 
-            services.AddScoped<ICommerceService, CommerceService>();
+            services.AddScoped<IBankingService, BankingService>();
+            services.AddScoped<ICashierService, CashierService>();
+            services.AddScoped<IClientService, ClientService>();
+            services.AddScoped<IPaymentService, PaymentService>();
         }
     }
 }
