@@ -3,6 +3,7 @@ using FaweysBankingApp.Core.Application.Common;
 using FaweysBankingApp.Core.Application.Common.Messages;
 using FaweysBankingApp.Core.Application.Dtos.Client;
 using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
+using FaweysBankingApp.Core.Application.Dtos.User;
 using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common;
@@ -202,7 +203,7 @@ namespace FaweysBankingApp.Core.Application.Services
             string? createdByUserId,
             CancellationToken cancellationToken = default)
         {
-            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
+            AccountHolderSummaryDto holder = await GetAccountHolderOrThrowAsync(clientId, cancellationToken);
 
             if (initialAmount < 0m)
             {
@@ -210,7 +211,7 @@ namespace FaweysBankingApp.Core.Application.Services
             }
 
             SavingsAccount? existingPrimary = await _savingsAccounts.GetActivePrimaryByClientAsync(
-                client.ClientId,
+                holder.ClientId,
                 cancellationToken);
 
             if (existingPrimary is not null)
@@ -238,7 +239,7 @@ namespace FaweysBankingApp.Core.Application.Services
                 SavingsAccount account = new()
                 {
                     AccountNumber = accountNumber,
-                    ClientId = client.ClientId,
+                    ClientId = holder.ClientId,
                     Balance = initialAmount,
                     Type = AccountType.Primary,
                     Status = AccountStatus.Active,
@@ -273,7 +274,7 @@ namespace FaweysBankingApp.Core.Application.Services
             }
 
             SavingsAccountDto result = _mapper.Map<SavingsAccountDto>(createdAccount);
-            result.ClientFullName = client.FullName;
+            result.ClientFullName = holder.FullName;
 
             _logger.LogInformation(
                 "Cuenta principal creada. Usuario={UserId}, Rol={Role}, CorrelationId={CorrelationId}, " +
@@ -281,7 +282,7 @@ namespace FaweysBankingApp.Core.Application.Services
                 responsibleUserId,
                 _currentUserService.Role,
                 _currentUserService.CorrelationId,
-                client.ClientId,
+                holder.ClientId,
                 createdAccount.AccountNumber[^4..],
                 initialAmount);
 
@@ -521,7 +522,7 @@ namespace FaweysBankingApp.Core.Application.Services
         }
         public async Task<SavingsAccountDto> AddToPrimaryAccountAsync(string clientId, decimal amount, string? createdByUserId, CancellationToken cancellationToken = default)
         {
-            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
+            AccountHolderSummaryDto client = await GetAccountHolderOrThrowAsync(clientId, cancellationToken);
 
             if (amount <= 0m)
                 throw new BusinessException("El monto adicional debe ser mayor que cero.");
@@ -728,6 +729,17 @@ namespace FaweysBankingApp.Core.Application.Services
 
             string normalized = value.Trim();
             return normalized.Length <= 4 ? normalized : normalized[^4..];
+        }
+        private async Task<AccountHolderSummaryDto> GetAccountHolderOrThrowAsync(string? userId, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new BusinessException("Debe seleccionar un titular para continuar.");
+
+            AccountHolderSummaryDto? holder = await _userQueryService.GetAccountHolderByIdAsync(
+                userId.Trim(),
+                cancellationToken);
+
+            return holder ?? throw new BusinessException("El titular seleccionado no existe.");
         }
         private const string AdminAdjustmentOrigin = "AJUSTE ADMINISTRATIVO";
     }

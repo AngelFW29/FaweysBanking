@@ -48,8 +48,7 @@ namespace FaweysBankingApp.Infrastructure.Persistence
             #endregion
         }
 
-        public static async Task RunPersistenceSeedAsync(this IServiceProvider service,
-            string adminId, string clientId, string commerceUserId)
+        public static async Task RunPersistenceSeedAsync(this IServiceProvider service, string adminId, string clientId, string commerceUserId)
         {
             using var scope = service.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<FaweysBankingAppContext>();
