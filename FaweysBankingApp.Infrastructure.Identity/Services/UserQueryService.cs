@@ -1,4 +1,5 @@
 ﻿using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.User;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Infrastructure.Identity.Contexts;
@@ -156,5 +157,26 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 where role.NormalizedName == clientRole
                 select user;
         }
+        private IQueryable<AppUser> AccountHoldersQuery()
+        {
+            string[] allowedRoles =
+            [
+                Roles.Cliente.ToString().ToUpperInvariant(),
+                Roles.Comercio.ToString().ToUpperInvariant()
+            ];
+
+            return
+                from user in _context.Users.AsNoTracking()
+                join userRole in _context.UserRoles on user.Id equals userRole.UserId
+                join role in _context.Roles on userRole.RoleId equals role.Id
+                where allowedRoles.Contains(role.NormalizedName!)
+                select user;
+        }
+        private static readonly Expression<Func<AppUser, AccountHolderSummaryDto>> ToAccountHolderSummary =
+            user => new AccountHolderSummaryDto
+            {
+                ClientId = user.Id,
+                FullName = user.FirstName + " " + user.LastName
+            };
     }
 }

@@ -1,4 +1,5 @@
 ﻿using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.User;
 
 namespace FaweysBankingApp.Core.Application.Interfaces
 {

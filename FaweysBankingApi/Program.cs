@@ -32,9 +32,6 @@ builder.Services.AddApplicationLayerForWebApi();
 builder.Services.AddSwaggerExtension();
 
 var app = builder.Build();
-// await app.Services.RunIdentitySeedAsync();
-// var (adminId, clientId, commerceUserId) = await app.Services.RunIdentitySeedAsync();
-// await app.Services.RunPersistenceSeedAsync(adminId, clientId, commerceUserId);
 
 app.Use(async (context, next) =>
 {

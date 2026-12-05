@@ -16,6 +16,7 @@ namespace FaweysBankingApi.Controllers
         {
             _mediator = mediator;
         }
+
         /// <summary> Inicia sesión y devuelve un token JWT.</summary>
         /// <remarks>Disponible para usuarios con rol Administrador o Comercio. No requiere token.</remarks>
         /// <response code="200">Token generado.</response>
@@ -29,7 +30,6 @@ namespace FaweysBankingApi.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<ActionResult<JwtResponseDto>> Login([FromBody] LoginCommand? command) =>
             Ok(await _mediator.Send(command ?? new LoginCommand(null, null)));
-
 
         /// <summary> Confirma y activa una cuenta con el token enviado por correo.</summary>
         /// <response code="204">Cuenta confirmada.</response>

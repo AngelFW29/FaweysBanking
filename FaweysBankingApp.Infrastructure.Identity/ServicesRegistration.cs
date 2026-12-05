@@ -24,14 +24,18 @@ namespace FaweysBankingApp.Infrastructure.Identity
         {
             GeneralConfiguration(services, config);
 
+            #region Configurations Identity, AppLinks & Cookies
+
+            // Configuration Identity
             services.AddIdentity<AppUser, IdentityRole>()
                 .AddEntityFrameworkStores<IdentityContext>()
                 .AddDefaultTokenProviders()
                 .AddErrorDescriber<SpanishIdentityErrorDescriber>();
 
-            #region Configurations
+            // Configuration AppLinks
             services.Configure<AppLinksSettings>(config.GetSection(AppLinksSettings.SectionName));
-
+            
+            // Configuration Cookies
             services.ConfigureApplicationCookie(options =>
             {
                 options.LoginPath = "/Account/Login";
@@ -60,7 +64,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
                         await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
                     }
                 };
-            });            
+            });
             #endregion
 
             #region Services
@@ -71,64 +75,71 @@ namespace FaweysBankingApp.Infrastructure.Identity
         {
             GeneralConfiguration(services, config);
 
+            #region Configurations JWT, Identity, Authentication & JwtBearer
+
+            // Configuration JWT
             var jwtSettings = config.GetSection(JwtSettings.SectionName).Get<JwtSettings>();
             if (jwtSettings is null || Encoding.UTF8.GetByteCount(jwtSettings.SecretKey) < 32)
                 throw new InvalidOperationException("JwtSettings:SecretKey is not configured or has fewer than 32 characters.");
 
             services.Configure<JwtSettings>(config.GetSection(JwtSettings.SectionName));
-
+            
+            // Configuration Identity
             services.AddIdentityCore<AppUser>()
                 .AddRoles<IdentityRole>()
                 .AddEntityFrameworkStores<IdentityContext>()
                 .AddDefaultTokenProviders()
-                .AddErrorDescriber<SpanishIdentityErrorDescriber>();                       
+                .AddErrorDescriber<SpanishIdentityErrorDescriber>();
 
+            // Configuration Authentication
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            })           
+            })
             .AddJwtBearer(options =>
-    {
-        options.MapInboundClaims = true;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwtSettings.Issuer,
-            ValidateAudience = true,
-            ValidAudience = jwtSettings.Audience,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero,
-            NameClaimType = ClaimTypes.Name,
-            RoleClaimType = ClaimTypes.Role
-        };
-
-        options.Events = new JwtBearerEvents
-        {
-            OnChallenge = context =>
             {
-                context.HandleResponse();
-                return JwtErrorResponses.WriteAsync(
-                    context.HttpContext,
-                    StatusCodes.Status401Unauthorized,
-                    "No autorizado",
-                    "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2",
-                    JwtErrorResponses.UnauthorizedMessage);
-            },
-            OnForbidden = context => JwtErrorResponses.WriteAsync(
-                context.HttpContext,
-                StatusCodes.Status403Forbidden,
-                "Acceso denegado",
-                "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.4",
-                JwtErrorResponses.ForbiddenMessage)
-        };
-    });
+                options.MapInboundClaims = true;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSettings.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtSettings.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey)),
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero,
+                    NameClaimType = ClaimTypes.Name,
+                    RoleClaimType = ClaimTypes.Role
+                };
 
-            #region Service
+                options.Events = new JwtBearerEvents
+                {
+                    OnChallenge = context =>
+                    {
+                        context.HandleResponse();
+                        return JwtErrorResponses.WriteAsync(
+                            context.HttpContext,
+                            StatusCodes.Status401Unauthorized,
+                            "No autorizado",
+                            "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2",
+                            JwtErrorResponses.UnauthorizedMessage);
+                    },
+                    OnForbidden = context => JwtErrorResponses.WriteAsync(
+                        context.HttpContext,
+                        StatusCodes.Status403Forbidden,
+                        "Acceso denegado",
+                        "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.4",
+                        JwtErrorResponses.ForbiddenMessage)
+                };
+            });
+            #endregion
+
+            #region Services
             services.AddScoped<IJwtService, JwtService>();
             services.AddScoped<IApiAccountService, AccountServiceForWebApi>();
+            services.AddScoped<IApiUserService, UserServiceForWebApi>();
             #endregion
         }
         public static async Task<(string AdminId, string ClientId, string CommerceUserId)> RunIdentitySeedAsync(this IServiceProvider service)
@@ -152,7 +163,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             return (admin!.Id, client!.Id, commerce!.Id);
         }
 
-        #region Private methods
+        #region Private method configuration
         private static void GeneralConfiguration(IServiceCollection services, IConfiguration config)
         {
             #region Contexts
@@ -181,7 +192,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             }
             #endregion
 
-            #region Configurations
+            #region Configuration identity
             services.Configure<IdentityOptions>(opt =>
             {
                 opt.Password.RequiredLength = 8;
