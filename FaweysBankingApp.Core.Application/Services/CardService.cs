@@ -210,7 +210,43 @@ namespace FaweysBankingApp.Core.Application.Services
                             Id = consumption.Id,
                             Date = consumption.CreatedAt,
                             Amount = consumption.Amount,
-                            CommerceName = consumption.Commerce?.Name ?? "Avance de efectivo",
+                            CommerceName = consumption.Commerce?.Name ?? "AVANCE",
+                            IsCashAdvance = consumption.CommerceId is null,
+                            Status = consumption.Status
+                        })
+                        .ToList()
+                }
+            };
+        }
+
+        public async Task<CardDetailDto> GetFullDetailAsync(
+            int cardId,
+            CancellationToken cancellationToken = default)
+        {
+            CreditCard card = await GetCardOrThrowAsync(cardId, cancellationToken);
+
+            IReadOnlyList<CardConsumption> consumptions =
+                await _cards.GetAllConsumptionsAsync(card.Id, cancellationToken);
+
+            ClientSummaryDto? client = await _userQueryService.GetClientByIdAsync(
+                card.ClientId,
+                cancellationToken);
+
+            return new CardDetailDto
+            {
+                Card = MapCard(card, client?.FullName ?? string.Empty),
+                Consumptions = new PagedResult<CardConsumptionDto>
+                {
+                    Page = PaginationDefaults.DefaultPage,
+                    PageSize = consumptions.Count,
+                    TotalRecords = consumptions.Count,
+                    Data = consumptions
+                        .Select(consumption => new CardConsumptionDto
+                        {
+                            Id = consumption.Id,
+                            Date = consumption.CreatedAt,
+                            Amount = consumption.Amount,
+                            CommerceName = consumption.Commerce?.Name ?? "AVANCE",
                             IsCashAdvance = consumption.CommerceId is null,
                             Status = consumption.Status
                         })

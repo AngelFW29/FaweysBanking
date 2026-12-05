@@ -19,5 +19,13 @@ namespace FaweysBankingApp.Core.Application.Interfaces
         Task<IReadOnlyDictionary<string, string>> GetNamesByIdsAsync(
             IEnumerable<string> userIds,
             CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<ClientSummaryDto>> GetClientsByIdsAsync(
+            IEnumerable<string> userIds,
+            CancellationToken cancellationToken = default);
+
+        Task<int> CountClientsAsync(
+            bool isActive,
+            CancellationToken cancellationToken = default);
     }
 }
