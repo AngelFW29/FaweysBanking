@@ -159,7 +159,24 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 throw new ForbiddenException(OwnStatusMessage);
 
             await SetActiveAsync(user, isActive);
-        }        
+        }
+        public async Task<UserDto?> FindByIdAsync(string id, CancellationToken cancellationToken = default)
+        {
+            var item = await _context.UsersWithRoles()
+                .FirstOrDefaultAsync(u => u.User.Id == id, cancellationToken);
+
+            return item is null ? null : new UserDto
+            {
+                Id = item.User.Id,
+                UserName = item.User.UserName!,
+                IdCard = item.User.IdCard!,
+                FirstName = item.User.FirstName,
+                LastName = item.User.LastName,
+                Email = item.User.Email!,
+                Role = item.RoleName,
+                IsActive = item.User.IsActive
+            };
+        }
 
         #region Private methods & const message
         private async Task EnsureNoDuplicatesAsync(CreateUserDto dto, CancellationToken cancellationToken)

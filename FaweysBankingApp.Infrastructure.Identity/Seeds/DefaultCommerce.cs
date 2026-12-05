@@ -13,7 +13,7 @@ namespace FaweysBankingApp.Infrastructure.Identity.Seeds
                 FirstName = "Comercio",
                 LastName = "Hermes",
                 IdCard = "00100000004",
-                Email = "commerce01@artemis.com",
+                Email = "commerce01@faweys.com",
                 UserName = "commerce01",
                 EmailConfirmed = true,
                 IsActive = true

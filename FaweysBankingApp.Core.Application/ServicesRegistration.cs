@@ -36,6 +36,8 @@ namespace FaweysBankingApp.Core.Application
             });
 
             services.AddValidatorsFromAssembly(assembly);
+
+            services.AddScoped<ICommerceService, CommerceService>();
         }
     }
 }
