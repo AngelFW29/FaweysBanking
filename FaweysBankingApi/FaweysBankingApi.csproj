@@ -27,10 +27,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\FaweysBankingApp.Core.Application\FaweysBankingApp.Core.Application.csproj" />
     <ProjectReference Include="..\FaweysBankingApp.Core.Domain\FaweysBankingApp.Core.Domain.csproj" />
     <ProjectReference Include="..\FaweysBankingApp.Infrastructure.Identity\FaweysBankingApp.Infrastructure.Identity.csproj" />
