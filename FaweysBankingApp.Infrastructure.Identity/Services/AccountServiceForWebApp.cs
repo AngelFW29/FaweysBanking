@@ -2,39 +2,41 @@
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
+using FaweysBankingApp.Infrastructure.Identity.Settings;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace FaweysBankingApp.Infrastructure.Identity.Services
 {
-    public class AccountServiceForWebApp : IWebAccountService
+    public class AccountServiceForWebApp : BaseAccountService, IWebAccountService
     {
         private static readonly Roles[] WebRoles = [Roles.Administrador, Roles.Cajero, Roles.Cliente];
-
-        private readonly UserManager<AppUser> _userManager;
         private readonly SignInManager<AppUser> _signInManager;
-        private readonly IUserTokenService _tokenService;
+        private readonly AppLinksSettings _links;
 
-        public AccountServiceForWebApp(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager, IUserTokenService tokenService)
+        public AccountServiceForWebApp(UserManager<AppUser> userManager, SignInManager<AppUser> signInManager,
+            IUserTokenService tokenService, IEmailService emailService, IOptions<AppLinksSettings> links)
+            : base(userManager, tokenService, emailService)
         {
-            _userManager = userManager;
             _signInManager = signInManager;
-            _tokenService = tokenService;
-
+            _links = links.Value;
         }
 
         public async Task<LoginResultDto> LoginAsync(LoginDto dto, CancellationToken cancellationToken = default)
         {
-            var user = await _userManager.FindByNameAsync(dto.UserName);
-            if (user is null || !await _userManager.CheckPasswordAsync(user, dto.Password))
+            var user = await UserManager.FindByNameAsync(dto.UserName);
+            if (user is null || !await UserManager.CheckPasswordAsync(user, dto.Password))
             {
                 return LoginResultDto.Failure(InvalidCredentialsMessage);
             }
 
             if (!user.IsActive)
+            {
                 return LoginResultDto.Failure(InactiveAccountMessage);
+            }
 
-
-            var role = await GetWebRoleAsync(user);
+            var role = await FindAllowedRoleAsync(user, WebRoles);
             if (role is null)
             {
                 return LoginResultDto.Failure(RoleNotAllowedMessage);
@@ -47,53 +49,45 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
         {
             await _signInManager.SignOutAsync();
         }
-        public async Task<AccountResultDto> ActivateAccountAsync(string token, CancellationToken cancellationToken = default)
+        public async Task<AccountResultDto> RequestPasswordResetAsync(string userName, CancellationToken cancellationToken = default)
         {
-            var validation = await _tokenService.ValidateAsync(token, TokenType.Activation, cancellationToken);
-
-            if (validation.Status == TokenValidationStatus.Used)
-                return AccountResultDto.Failure(UsedActivationLinkMessage);
-
-            if (validation.Status != TokenValidationStatus.Valid)
-                return AccountResultDto.Failure(InvalidActivationLinkMessage);
-
-            var user = await _userManager.FindByIdAsync(validation.UserId!);
+            var (user, error) = await FindResettableUserAsync(userName, WebRoles, RoleNotAllowedMessage);
             if (user is null)
-                return AccountResultDto.Failure(InvalidActivationLinkMessage);
+                return AccountResultDto.Failure(error!);
 
-            if (user.IsActive)
-                return AccountResultDto.Failure(UsedActivationLinkMessage);
+            var sent = await SendPasswordResetAsync(
+                user,
+                "Restablecimiento de contraseña",
+                rawToken => BuildResetEmail(user, $"{_links.ResetPasswordUrl}?token={Uri.EscapeDataString(rawToken)}"),
+                cancellationToken);
 
-            user.IsActive = true;
-            var result = await _userManager.UpdateAsync(user);
-            if (!result.Succeeded)
-                throw new InvalidOperationException("The account could not be activated.");
-
-            await _tokenService.MarkAsUsedAsync(validation.TokenId!.Value, cancellationToken);
-            return AccountResultDto.Success(ActivationSuccessMessage);
+            return sent
+                ? AccountResultDto.Success(ResetRequestSentMessage)
+                : AccountResultDto.Failure(ResetEmailFailedMessage);
         }
-
-        #region Private methods & const
-        private async Task<Roles?> GetWebRoleAsync(AppUser user)
+        public Task<AccountResultDto> ValidatePasswordResetTokenAsync(string token, CancellationToken cancellationToken = default)
         {
-            var userRoles = await _userManager.GetRolesAsync(user);
-
-            foreach (var webRole in WebRoles)
-            {
-                if (userRoles.Contains(webRole.ToString()))
-                {
-                    return webRole;
-                }
-            }
-
-            return null;
+            return ValidateResetTokenAsync(token, cancellationToken);
         }
-        private const string InvalidCredentialsMessage = "Los datos de acceso son inválidos.";
+
+        #region Private method & const 
+        private static string BuildResetEmail(AppUser user, string link)
+        {
+            var name = WebUtility.HtmlEncode(user.FirstName);
+            var safeLink = WebUtility.HtmlEncode(link);
+
+            return $"""
+                <p>Hola {name},</p>
+                <p>Hemos recibido una solicitud para restablecer la contraseña de su cuenta.</p>
+                <p>Para continuar, haga clic en el siguiente enlace:</p>
+                <p><a href="{safeLink}">Restablecer contraseña</a></p>
+                <p>Este enlace tendrá una vigencia de 30 minutos.</p>
+                <p>Si usted no solicitó este cambio, ignore este mensaje.</p>
+                """;
+        }
         private const string InactiveAccountMessage = "Su cuenta se encuentra inactiva. Debe activar su cuenta mediante el enlace enviado a su correo electrónico registrado para poder acceder al sistema.";
         private const string RoleNotAllowedMessage = "Este usuario no tiene permisos para acceder a la aplicación web.";
-        private const string ActivationSuccessMessage = "Su cuenta ha sido activada correctamente. Ya puede iniciar sesión.";
-        private const string InvalidActivationLinkMessage = "El enlace de activación no es válido.";
-        private const string UsedActivationLinkMessage = "Este enlace de activación ya fue utilizado.";
+        private const string ResetRequestSentMessage = "Se ha enviado un enlace de restablecimiento de contraseña al correo electrónico registrado.";
         #endregion
     }
 }

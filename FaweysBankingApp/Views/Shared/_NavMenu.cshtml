@@ -1,61 +1,60 @@
 ﻿<header>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-        <div class="container">
-            <i class="bi bi-bank">
-                <span class="navbar-brand">FaweysBanking</span>
-            </i>
+	<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+		<div class="container">
+			<i class="bi bi-bank">
+				<span class="navbar-brand">FaweysBanking</span>
+			</i>
 
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#mainMenu" aria-controls="mainMenu"
-                        aria-expanded="false" aria-label="Menú">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+			@if (User.Identity?.IsAuthenticated == true)
+			{
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" 
+					data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Menú">
+					<span class="navbar-toggler-icon"></span>
+				</button>
 
-                <div class="collapse navbar-collapse" id="mainMenu">
-                    <ul class="navbar-nav me-auto">
-                        @if (User.IsInRole(nameof(Roles.Administrador)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="AdminHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Gestión de usuarios</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Gestión de préstamos</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CreditCard" asp-action="Index">Gestión de tarjetas de crédito</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="SavingsAccount" asp-action="Index">Gestión de cuentas de ahorro</a></li>
-                        }
-                        else if (User.IsInRole(nameof(Roles.Cajero)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Depósito</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Retiro</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayCard">Pago a tarjeta de crédito</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayLoan">Pago a préstamo</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="ThirdParty">Transacciones a cuentas de terceros</a></li>
-                        }
-                        else if (User.IsInRole(nameof(Roles.Cliente)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Transacciones</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="Express">Express</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayCard">Tarjeta de crédito</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayLoan">Préstamo</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="TransferToBeneficiary">A beneficiario</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="OwnTransfer">Entre cuentas propias</a></li>
-                                </ul>
-                            </li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Beneficiaries">Beneficiarios</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="CashAdvance">Avance de efectivo</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="OwnTransfer">Transferencia</a></li>
-                        }
-                    </ul>
+				<div class="collapse navbar-collapse" id="mainMenu">
+					<ul class="navbar-nav me-auto">
+						@if (User.IsInRole(nameof(Roles.Administrador)))
+						{
+							<li class="nav-item"><a class="nav-link" asp-controller="AdminHome" asp-action="Index">Home</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Gestión de usuarios</a></li>
+							<li class="nav-item"><a class="nav-link" href="#">Gestión de préstamos</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="CreditCard" asp-action="Index">Gestión de tarjetas de crédito</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="SavingsAccount" asp-action="Index">Gestión de cuentas de ahorro</a></li>
+						}
+						else if (User.IsInRole(nameof(Roles.Cajero)))
+						{
+							<li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Index">Home</a></li>
+							<li class="nav-item"><a class="nav-link" href="#">Depósito</a></li>
+							<li class="nav-item"><a class="nav-link" href="#">Retiro</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayCard">Pago a tarjeta de crédito</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayLoan">Pago a préstamo</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="ThirdParty">Transacciones a cuentas de terceros</a></li>
+						}
+						else if (User.IsInRole(nameof(Roles.Cliente)))
+						{
+							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Index">Home</a></li>
+							<li class="nav-item dropdown">
+								<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Transacciones</a>
+								<ul class="dropdown-menu">
+									<li><a class="dropdown-item" asp-controller="ClientHome" asp-action="Express">Express</a></li>
+									<li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayCard">Tarjeta de crédito</a></li>
+									<li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayLoan">Préstamo</a></li>
+									<li><a class="dropdown-item" asp-controller="ClientHome" asp-action="TransferToBeneficiary">A beneficiario</a></li>
+									<li><a class="dropdown-item" asp-controller="ClientHome" asp-action="OwnTransfer">Entre cuentas propias</a></li>
+								</ul>
+							</li>
+							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Beneficiaries">Beneficiarios</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="CashAdvance">Avance de efectivo</a></li>
+							<li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="OwnTransfer">Transferencia</a></li>
+						}
+					</ul>
 
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
-                        <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
-                    </form>
-                </div>
-            }
-        </div>
-    </nav>
+					<form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
+						<button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
+					</form>
+				</div>
+			}
+		</div>
+	</nav>
 </header>

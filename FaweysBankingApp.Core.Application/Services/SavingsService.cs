@@ -202,7 +202,7 @@ namespace FaweysBankingApp.Core.Application.Services
             string? createdByUserId,
             CancellationToken cancellationToken = default)
         {
-            ClientSummaryDto client = await GetActiveClientOrThrowAsync(clientId, cancellationToken);
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
 
             if (initialAmount < 0m)
             {
@@ -519,10 +519,74 @@ namespace FaweysBankingApp.Core.Application.Services
                 throw;
             }
         }
+        public async Task<SavingsAccountDto> AddToPrimaryAccountAsync(string clientId, decimal amount, string? createdByUserId, CancellationToken cancellationToken = default)
+        {
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
 
-        private async Task<ClientSummaryDto> GetActiveClientOrThrowAsync(
-            string? clientId,
-            CancellationToken cancellationToken)
+            if (amount <= 0m)
+                throw new BusinessException("El monto adicional debe ser mayor que cero.");
+
+            string responsibleUserId = ResolveResponsibleUserId(createdByUserId);
+
+            SavingsAccount? updatedAccount = null;
+
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
+            {
+                SavingsAccount account = await _savingsAccounts.GetTrackedActivePrimaryByClientAsync(
+                    client.ClientId,
+                    cancellationToken)
+                    ?? throw new BusinessException("El cliente no tiene una cuenta de ahorro principal activa.");
+
+                account.Balance += amount;
+
+                await _transactions.AddAsync(new Transaction
+                {
+                    SavingsAccountId = account.Id,
+                    Amount = amount,
+                    Type = TransactionType.Credit,
+                    Status = TransactionStatus.Approved,
+                    Operation = OperationType.AdminCredit,
+                    Origin = AdminAdjustmentOrigin,
+                    Beneficiary = account.AccountNumber,
+                    ResponsibleUserId = responsibleUserId
+                }, cancellationToken);
+
+                await _unitOfWork.SaveChangesAsync();
+
+                updatedAccount = account;
+            });
+
+            if (updatedAccount is null)
+                throw new InvalidOperationException("El monto adicional no pudo ser aplicado.");
+
+            SavingsAccountDto result = _mapper.Map<SavingsAccountDto>(updatedAccount);
+            result.ClientFullName = client.FullName;
+
+            _logger.LogInformation(
+                "Monto adicional aplicado. Usuario={UserId}, Rol={Role}, CorrelationId={CorrelationId}, " +
+                "Cliente={ClientId}, Cuenta=****{AccountLast4}, Monto={Amount}, Resultado=OK.",
+                responsibleUserId,
+                _currentUserService.Role,
+                _currentUserService.CorrelationId,
+                client.ClientId,
+                updatedAccount.AccountNumber[^4..],
+                amount);
+
+            return result;
+        }
+
+        private async Task<ClientSummaryDto> GetActiveClientOrThrowAsync(string? clientId, CancellationToken cancellationToken)
+        {
+            ClientSummaryDto client = await GetClientOrThrowAsync(clientId, cancellationToken);
+
+            if (!client.IsActive)
+            {
+                throw new BusinessException("Solo se puede asignar cuentas de ahorro a clientes activos.");
+            }
+
+            return client;
+        }
+        private async Task<ClientSummaryDto> GetClientOrThrowAsync(string? clientId, CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(clientId))
             {
@@ -533,17 +597,18 @@ namespace FaweysBankingApp.Core.Application.Services
                 clientId.Trim(),
                 cancellationToken);
 
-            if (client is null)
-            {
-                throw new BusinessException("El cliente seleccionado no existe.");
-            }
+            return client ?? throw new BusinessException("El cliente seleccionado no existe.");
+        }
+        private string ResolveResponsibleUserId(string? createdByUserId)
+        {
+            string? responsibleUserId = string.IsNullOrWhiteSpace(createdByUserId)
+                ? _currentUserService.UserId
+                : createdByUserId.Trim();
 
-            if (!client.IsActive)
-            {
-                throw new BusinessException("Solo se puede asignar cuentas de ahorro a clientes activos.");
-            }
+            if (string.IsNullOrWhiteSpace(responsibleUserId))
+                throw new InvalidOperationException("No se pudo identificar al usuario que registra la operación.");
 
-            return client;
+            return responsibleUserId;
         }
 
         private async Task<ClientSummaryDto> GetValidatedClientOrThrowAsync(
@@ -664,5 +729,6 @@ namespace FaweysBankingApp.Core.Application.Services
             string normalized = value.Trim();
             return normalized.Length <= 4 ? normalized : normalized[^4..];
         }
+        private const string AdminAdjustmentOrigin = "AJUSTE ADMINISTRATIVO";
     }
 }

@@ -10,9 +10,9 @@ namespace FaweysBankingApp.Infrastructure.Shared
         public static void AddSharedLayer(this IServiceCollection services, IConfiguration config)
         {
             // Configurations MailSettings
-            services.Configure<MailSettings>(config.GetSection("MailSettings"));            
+            services.Configure<MailSettings>(config.GetSection("MailSettings"));
 
-            
+
             services.AddTransient<IEmailService, Services.EmailService>();
         }
     }
