@@ -1,7 +1,9 @@
 using FaweysBankingApp.Core.Application.Common;
 using FaweysBankingApp.Core.Application.Dtos.Api.CreditCards;
+using FaweysBankingApp.Core.Application.Dtos.Api.Loans;
 using FaweysBankingApp.Core.Application.Dtos.Api.SavingsAccounts;
 using FaweysBankingApp.Core.Application.Dtos.CreditCard;
+using FaweysBankingApp.Core.Application.Dtos.Loan;
 using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
 
 namespace FaweysBankingApp.Core.Application.Features.Common
@@ -90,6 +92,59 @@ namespace FaweysBankingApp.Core.Application.Features.Common
                 ExpirationDate = dto.Card.ExpirationDate,
                 Status = EnumDisplay.For(dto.Card.Status),
                 Consumptions = dto.Consumptions.Data
+                    .Select(ToResponse)
+                    .ToList()
+            };
+
+        public static LoanResponseDto ToResponse(LoanDto dto) =>
+            new()
+            {
+                Id = dto.Id,
+                LoanNumber = dto.LoanNumber,
+                ClientId = dto.ClientId,
+                ClientFullName = dto.ClientFullName,
+                CapitalAmount = dto.CapitalAmount,
+                TotalInstallments = dto.TotalInstallments,
+                PaidInstallments = dto.PaidInstallments,
+                PendingAmount = dto.PendingAmount,
+                AnnualInterestRate = dto.AnnualInterestRate,
+                TermInMonths = dto.TermInMonths,
+                MonthlyInstallment = dto.MonthlyInstallment,
+                TotalAmountToPay = dto.TotalAmountToPay,
+                Status = EnumDisplay.For(dto.Status),
+                ClientPaymentStatus = dto.ClientIsLate ? "En mora" : "Al día",
+                CreatedAt = dto.CreatedAt
+            };
+
+        public static LoanInstallmentResponseDto ToResponse(LoanInstallmentDto dto) =>
+            new()
+            {
+                InstallmentNumber = dto.InstallmentNumber,
+                DueDate = dto.DueDate,
+                InstallmentAmount = dto.InstallmentAmount,
+                InterestAmount = dto.InterestAmount,
+                CapitalAmount = dto.CapitalAmount,
+                PendingInstallmentAmount = dto.PendingAmount,
+                PaymentStatus = EnumDisplay.For(dto.PaymentStatus),
+                IsLate = dto.IsLate
+            };
+
+        public static LoanDetailResponseDto ToDetail(LoanDetailDto dto) =>
+            new()
+            {
+                Id = dto.Loan.Id,
+                LoanNumber = dto.Loan.LoanNumber,
+                ClientId = dto.Loan.ClientId,
+                ClientFullName = dto.Loan.ClientFullName,
+                CapitalAmount = dto.Loan.CapitalAmount,
+                AnnualInterestRate = dto.Loan.AnnualInterestRate,
+                TermInMonths = dto.Loan.TermInMonths,
+                MonthlyInstallment = dto.Loan.MonthlyInstallment,
+                PendingAmount = dto.Loan.PendingAmount,
+                Status = EnumDisplay.For(dto.Loan.Status),
+                ClientPaymentStatus = dto.Loan.ClientIsLate ? "En mora" : "Al día",
+                CreatedAt = dto.Loan.CreatedAt,
+                Amortization = dto.Installments
                     .Select(ToResponse)
                     .ToList()
             };

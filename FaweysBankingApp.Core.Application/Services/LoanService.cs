@@ -663,6 +663,18 @@ namespace FaweysBankingApp.Core.Application.Services
                 installment => installment.PaymentStatus == InstallmentPaymentStatus.Paid);
             dto.PendingAmount = FrenchAmortization.Round(
                 list.Sum(installment => installment.PendingAmount));
+
+            List<LoanInstallment> ordered = list
+                .OrderBy(installment => installment.InstallmentNumber)
+                .ToList();
+
+            dto.MonthlyInstallment = ordered.Count > 0
+                ? ordered[0].InstallmentAmount
+                : 0m;
+
+            dto.TotalAmountToPay = FrenchAmortization.Round(
+                list.Sum(installment => installment.InstallmentAmount));
+
             dto.ClientIsLate = list.Any(installment =>
                 installment.PaymentStatus != InstallmentPaymentStatus.Paid &&
                 installment.DueDate.Date < now.Date);

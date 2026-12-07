@@ -78,6 +78,27 @@ namespace FaweysBankingApp.Integration.Tests.Persistence.Repositories
                 IsLate = false
             };
 
+        private static LoanInstallment Overdue(
+            int id,
+            int loanId,
+            int number,
+            DateTime dueDate,
+            InstallmentPaymentStatus status,
+            bool isLate)
+            => new()
+            {
+                Id = id,
+                LoanId = loanId,
+                InstallmentNumber = number,
+                DueDate = dueDate,
+                InstallmentAmount = 1000m,
+                InterestAmount = 100m,
+                CapitalAmount = 900m,
+                PendingAmount = status == InstallmentPaymentStatus.Paid ? 0m : 1000m,
+                PaymentStatus = status,
+                IsLate = isLate
+            };
+
         [Fact]
         public async Task GetPagedAsync_FiltersByClientAndStatus()
         {
@@ -170,6 +191,37 @@ namespace FaweysBankingApp.Integration.Tests.Persistence.Repositories
                 await _repository.GetInstallmentsByLoanIdsAsync([1, 3]);
 
             installments.Should().HaveCount(3);
+        }
+
+        [Fact]
+        public async Task GetInstallmentsForOverdueEvaluationAsync_ReturnsOverdueUnpaidAndFlagged()
+        {
+            DateTime reference = new(2026, 3, 15);
+
+            _context.Loans.AddRange(
+                Loan(10, "c10", LoanStatus.Active, new DateTime(2026, 1, 1)),
+                Loan(11, "c11", LoanStatus.Active, new DateTime(2026, 1, 2)));
+
+            _context.LoanInstallments.AddRange(
+                Overdue(10, 10, 1, new DateTime(2026, 3, 1),
+                    InstallmentPaymentStatus.Pending, isLate: false),
+                Overdue(11, 10, 2, new DateTime(2026, 3, 1),
+                    InstallmentPaymentStatus.Paid, isLate: false),
+                Overdue(12, 10, 3, new DateTime(2026, 4, 1),
+                    InstallmentPaymentStatus.Pending, isLate: false),
+                Overdue(13, 11, 1, new DateTime(2026, 4, 1),
+                    InstallmentPaymentStatus.Paid, isLate: true),
+                Overdue(14, 11, 2, new DateTime(2026, 3, 1),
+                    InstallmentPaymentStatus.PartiallyPaid, isLate: false));
+
+            await _context.SaveChangesAsync();
+
+            IReadOnlyList<LoanInstallment> installments =
+                await _repository.GetInstallmentsForOverdueEvaluationAsync(reference);
+
+            installments.Select(item => item.Id)
+                .Should().BeEquivalentTo([10, 13, 14]);
+            installments.Should().OnlyContain(item => item.Loan != null);
         }
     }
 }

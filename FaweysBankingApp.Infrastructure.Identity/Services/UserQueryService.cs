@@ -146,6 +146,19 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
             return await ClientsQuery()
                 .CountAsync(user => user.IsActive == isActive, cancellationToken);
         }
+        public async Task<AccountHolderSummaryDto?> GetAccountHolderByIdAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return null;
+
+            string normalizedUserId = userId.Trim();
+
+            return await AccountHoldersQuery()
+                .Where(user => user.Id == normalizedUserId)
+                .Select(ToAccountHolderSummary)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         private IQueryable<AppUser> ClientsQuery()
         {
             string clientRole = Roles.Cliente.ToString().ToUpperInvariant();

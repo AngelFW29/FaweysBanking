@@ -22,6 +22,10 @@ namespace FaweysBankingApp.Core.Domain.Interfaces
             IEnumerable<int> loanIds,
             CancellationToken cancellationToken = default);
 
+        Task<IReadOnlyList<LoanInstallment>> GetInstallmentsForOverdueEvaluationAsync(
+            DateTime referenceDate,
+            CancellationToken cancellationToken = default);
+
         Task<bool> ClientHasActiveLoanAsync(
             string clientId,
             CancellationToken cancellationToken = default);

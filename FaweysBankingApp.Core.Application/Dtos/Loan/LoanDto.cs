@@ -15,6 +15,8 @@ namespace FaweysBankingApp.Core.Application.Dtos.Loan
         public int TotalInstallments { get; set; }
         public int PaidInstallments { get; set; }
         public decimal PendingAmount { get; set; }
+        public decimal MonthlyInstallment { get; set; }
+        public decimal TotalAmountToPay { get; set; }
         public bool ClientIsLate { get; set; }
         public DateTime CreatedAt { get; set; }
     }

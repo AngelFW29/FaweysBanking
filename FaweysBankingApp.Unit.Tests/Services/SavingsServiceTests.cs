@@ -2,6 +2,7 @@
 using FaweysBankingApp.Core.Application.Common;
 using FaweysBankingApp.Core.Application.Dtos.Client;
 using FaweysBankingApp.Core.Application.Dtos.SavingsAccount;
+using FaweysBankingApp.Core.Application.Dtos.User;
 using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Application.Services;
@@ -156,6 +157,14 @@ namespace FaweysBankingApp.Unit.Tests.Services
                     IsActive = isActive
                 });
 
+            harness.Users
+                .Setup(users => users.GetAccountHolderByIdAsync(clientId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AccountHolderSummaryDto
+                {
+                    ClientId = clientId,
+                    FullName = "Ana Uno"
+                });
+
             harness.Repo
                 .Setup(repo => repo.GetActivePrimaryByClientAsync(clientId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Account(1, clientId, AccountType.Primary, AccountStatus.Active));
@@ -172,6 +181,14 @@ namespace FaweysBankingApp.Unit.Tests.Services
                     IdCard = "001",
                     Email = "ana@example.com",
                     IsActive = true
+                });
+
+            harness.Users
+                .Setup(users => users.GetAccountHolderByIdAsync(clientId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AccountHolderSummaryDto
+                {
+                    ClientId = clientId,
+                    FullName = "Ana Uno"
                 });
 
             harness.Repo

@@ -47,8 +47,7 @@ namespace FaweysBankingApp.Core.Application.Services
             DateTime today = _dateTimeProvider.UtcNow.Date;
             DateTime tomorrow = today.AddDays(1);
 
-            int totalHistoricalTransactions = await _transactions.CountAsync(
-                cancellationToken: cancellationToken);
+            int totalHistoricalTransactions = await _transactions.CountAsync();
 
             int todayTransactions = await _transactions.CountAsync(
                 transaction => transaction.CreatedAt >= today &&

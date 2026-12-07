@@ -85,6 +85,21 @@ namespace FaweysBankingApp.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<LoanInstallment>> GetInstallmentsForOverdueEvaluationAsync(
+            DateTime referenceDate,
+            CancellationToken cancellationToken = default)
+        {
+            DateTime today = referenceDate.Date;
+
+            return await Context.LoanInstallments
+                .Include(installment => installment.Loan)
+                .Where(installment =>
+                    installment.IsLate ||
+                    (installment.PaymentStatus != InstallmentPaymentStatus.Paid &&
+                     installment.DueDate.Date < today))
+                .ToListAsync(cancellationToken);
+        }
+
         public Task<bool> ClientHasActiveLoanAsync(
             string clientId,
             CancellationToken cancellationToken = default)

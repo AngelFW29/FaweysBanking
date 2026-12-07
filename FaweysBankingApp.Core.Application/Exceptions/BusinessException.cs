@@ -26,6 +26,27 @@ namespace FaweysBankingApp.Core.Application.Exceptions
         public ConflictException(string message) : base(message) { }
     }
 
+    public class HighRiskConflictException : ConflictException
+    {
+        public HighRiskConflictException(
+            string message,
+            string riskType,
+            decimal currentDebt,
+            decimal projectedDebt,
+            decimal averageDebt) : base(message)
+        {
+            RiskType = riskType;
+            CurrentDebt = currentDebt;
+            ProjectedDebt = projectedDebt;
+            AverageDebt = averageDebt;
+        }
+
+        public string RiskType { get; }
+        public decimal CurrentDebt { get; }
+        public decimal ProjectedDebt { get; }
+        public decimal AverageDebt { get; }
+    }
+
     public class RequestValidationException : BusinessException
     {
         public IReadOnlyList<string> Errors { get; }
