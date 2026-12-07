@@ -29,6 +29,11 @@ namespace FaweysBankingApp.Core.Application
         {
             var assembly = Assembly.GetExecutingAssembly();
 
+            services.AddScoped<IBankingService, BankingService>();
+            services.AddScoped<ICashierService, CashierService>();
+            services.AddScoped<IClientService, ClientService>();
+            services.AddScoped<IPaymentService, PaymentService>();
+
             services.AddMediatR(cfg =>
             {
                 cfg.RegisterServicesFromAssembly(assembly);

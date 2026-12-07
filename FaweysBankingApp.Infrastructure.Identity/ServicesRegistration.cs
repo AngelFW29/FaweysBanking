@@ -34,7 +34,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
 
             // Configuration AppLinks
             services.Configure<AppLinksSettings>(config.GetSection(AppLinksSettings.SectionName));
-            
+
             // Configuration Cookies
             services.ConfigureApplicationCookie(options =>
             {
@@ -83,7 +83,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
                 throw new InvalidOperationException("JwtSettings:SecretKey is not configured or has fewer than 32 characters.");
 
             services.Configure<JwtSettings>(config.GetSection(JwtSettings.SectionName));
-            
+
             // Configuration Identity
             services.AddIdentityCore<AppUser>()
                 .AddRoles<IdentityRole>()
@@ -213,7 +213,7 @@ namespace FaweysBankingApp.Infrastructure.Identity
             services.AddScoped<IUserQueryService, UserQueryService>();
             services.AddScoped<IUserLookupService, UserLookupService>();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
-            #endregion 
+            #endregion
         }
         #endregion
     }

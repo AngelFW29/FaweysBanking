@@ -129,7 +129,7 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 throw new InvalidOperationException($"El usuario '{user.UserName}' no pudo ser actualizado.");
         }
 
-        #region Private method & const
+        #region Private method & const messages
         private static string? GetResetFailureMessage(TokenValidationStatus status) => status switch
         {
             TokenValidationStatus.Valid => null,

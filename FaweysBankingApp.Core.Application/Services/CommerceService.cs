@@ -109,6 +109,7 @@ namespace FaweysBankingApp.Core.Application.Services
 
             if (!isActive && commerce.UserId is not null)
             {
+
                 await _apiUserService.SetStatusAsync(commerce.UserId, false, currentUserId, cancellationToken);
             }
 
@@ -116,7 +117,7 @@ namespace FaweysBankingApp.Core.Application.Services
         }
 
 
-        #region Private methods & const
+        #region Private methods & const messages 
         private async Task<Commerce> GetOrThrowAsync(int id, CancellationToken cancellationToken) =>
             await _commerces.GetByIdAsync(id, cancellationToken)
                 ?? throw new NotFoundException(CommerceNotFoundMessage);

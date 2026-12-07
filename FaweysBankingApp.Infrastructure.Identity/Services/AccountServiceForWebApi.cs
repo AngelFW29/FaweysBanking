@@ -49,7 +49,7 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 throw new BusinessException(ResetEmailFailedMessage);
         }
 
-        #region Private method & const
+        #region Private method & const messages
         private static string BuildResetTokenEmail(AppUser user, string token)
         {
             var name = WebUtility.HtmlEncode(user.FirstName);

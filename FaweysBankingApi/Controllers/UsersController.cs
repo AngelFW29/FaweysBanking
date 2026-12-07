@@ -5,9 +5,7 @@ using FaweysBankingApp.Core.Application.Features.Users.Queries;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace FaweysBankingApi.Controllers
 {
