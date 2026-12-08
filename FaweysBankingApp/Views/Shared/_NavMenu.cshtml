@@ -1,16 +1,16 @@
 ﻿<header>
-	<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-		<div class="container">
-			<i class="bi bi-bank">
-				<span class="navbar-brand">FaweysBanking</span>
-			</i>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <i class="bi bi-bank">
+                <span class="navbar-brand">FaweysBanking</span>
+            </i>
 
-			@if (User.Identity?.IsAuthenticated == true)
-			{
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" 
-					data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Menú">
-					<span class="navbar-toggler-icon"></span>
-				</button>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
                 <div class="collapse navbar-collapse" id="mainMenu">
                     <ul class="navbar-nav me-auto">
@@ -25,8 +25,8 @@
                         else if (User.IsInRole(nameof(Roles.Cajero)))
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Depósito</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Retiro</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Deposit">Depósito</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Withdraw">Retiro</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayCard">Pago a tarjeta de crédito</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayLoan">Pago a préstamo</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="ThirdParty">Transacciones a cuentas de terceros</a></li>
@@ -45,16 +45,16 @@
                                 </ul>
                             </li>
                             <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Beneficiaries">Beneficiarios</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Avance de efectivo</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="CashAdvance">Avance de efectivo</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="OwnTransfer">Transferencia</a></li>
                         }
                     </ul>
 
-					<form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
-						<button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
-					</form>
-				</div>
-			}
-		</div>
-	</nav>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
+                        <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </nav>
 </header>
