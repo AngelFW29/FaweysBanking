@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
+﻿
 namespace FaweysBankingApp.Core.Application.Exceptions
 {
     public class BusinessException : Exception
@@ -29,5 +24,36 @@ namespace FaweysBankingApp.Core.Application.Exceptions
     public class ConflictException : BusinessException
     {
         public ConflictException(string message) : base(message) { }
+    }
+
+    public class HighRiskConflictException : ConflictException
+    {
+        public HighRiskConflictException(
+            string message,
+            string riskType,
+            decimal currentDebt,
+            decimal projectedDebt,
+            decimal averageDebt) : base(message)
+        {
+            RiskType = riskType;
+            CurrentDebt = currentDebt;
+            ProjectedDebt = projectedDebt;
+            AverageDebt = averageDebt;
+        }
+
+        public string RiskType { get; }
+        public decimal CurrentDebt { get; }
+        public decimal ProjectedDebt { get; }
+        public decimal AverageDebt { get; }
+    }
+
+    public class RequestValidationException : BusinessException
+    {
+        public IReadOnlyList<string> Errors { get; }
+
+        public RequestValidationException(IReadOnlyList<string> errors) : base("Se encontraron errores de validación en la solicitud.")
+        {
+            Errors = errors;
+        }
     }
 }

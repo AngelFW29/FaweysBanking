@@ -1,0 +1,37 @@
+﻿@using FaweysBankingApp.Core.Application.ViewModels.SavingsAccount
+@model CancelSavingsAccountViewModel
+@{
+    ViewData["Title"] = "Cancelar cuenta secundaria";
+    var culture = new System.Globalization.CultureInfo("es-DO");
+}
+
+<h1>Cancelar cuenta secundaria</h1>
+
+<div class="alert alert-warning">
+    Al cancelar la cuenta, el balance disponible será trasladado a la cuenta principal
+    activa del cliente y la cuenta quedará en estado <strong>Cancelada</strong>.
+    Esta acción no se puede revertir.
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AccountNumber)</dt>
+            <dd class="col-sm-9">@Model.AccountNumber</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
+            <dd class="col-sm-9">@Model.ClientFullName</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Balance)</dt>
+            <dd class="col-sm-9">@Model.Balance.ToString("C2", culture)</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Cancel" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="AccountNumber" />
+
+    <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+</form>

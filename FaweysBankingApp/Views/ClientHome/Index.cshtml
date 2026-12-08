@@ -1,0 +1,74 @@
+﻿@model FaweysBankingApp.Models.Client.ClientHomeViewModel
+@{
+    ViewData["Title"] = "Home del cliente";
+}
+
+<h1>Hola, cliente</h1>
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+
+<h3 class="mt-4">Cuentas de ahorro</h3>
+@if (Model.Accounts.Count == 0)
+{
+    <p class="text-muted">Sin cuentas activas.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Balance</th><th>Estado</th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Accounts)
+            {
+                <tr><td>@a.AccountNumber</td><td>@a.Type</td><td>RD$@a.Balance.ToString("N2")</td><td>@a.Status</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h3 class="mt-4">Préstamos</h3>
+@if (Model.Loans.Count == 0)
+{
+    <p class="text-muted">Sin préstamos activos.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Préstamo</th><th>Capital</th><th>Pendiente</th><th>Cuotas</th><th>Estado</th></tr></thead>
+        <tbody>
+            @foreach (var l in Model.Loans)
+            {
+                <tr><td>@l.LoanNumber</td><td>RD$@l.CapitalAmount.ToString("N2")</td><td>RD$@l.PendingAmount.ToString("N2")</td><td>@l.PaidInstallments / @l.TotalInstallments</td><td>@l.Status</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h3 class="mt-4">Tarjetas de crédito</h3>
+@if (Model.Cards.Count == 0)
+{
+    <p class="text-muted">Sin tarjetas activas.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Tarjeta</th><th>Límite</th><th>Deuda</th><th>Disponible</th><th>Estado</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model.Cards)
+            {
+                <tr><td>@c.MaskedNumber</td><td>RD$@c.CreditLimit.ToString("N2")</td><td>RD$@c.CurrentDebt.ToString("N2")</td><td>RD$@c.AvailableCredit.ToString("N2")</td><td>@c.Status</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+<div class="mt-4">
+    <a class="btn btn-primary" asp-action="Express">Transacción Express</a>
+    <a class="btn btn-info" asp-action="PayCard">Pago a tarjeta</a>
+    <a class="btn btn-success" asp-action="PayLoan">Pago a préstamo</a>
+    <a class="btn btn-warning" asp-action="TransferToBeneficiary">Transferir a beneficiario</a>
+    <a class="btn btn-secondary" asp-action="OwnTransfer">Transferir entre mis cuentas</a>
+    <a class="btn btn-dark" asp-action="CashAdvance">Avance de efectivo</a>
+    <a class="btn btn-outline-secondary" asp-action="Beneficiaries">Beneficiarios</a>
+</div>

@@ -9,7 +9,9 @@
     <Project Path="../FaweysBankingApp.Infrastructure.Shared/FaweysBankingApp.Infrastructure.Shared.csproj" />
   </Folder>
   <Folder Name="/Presentation/" />
-  <Folder Name="/Presentation/AzureFunctions/" />
+  <Folder Name="/Presentation/AzureFunctions/">
+    <Project Path="../FaweysBankingApp.Functions/FaweysBankingApp.Functions.csproj" />
+  </Folder>
   <Folder Name="/Presentation/WebApi/">
     <Project Path="../FaweysBankingApi/FaweysBankingApi.csproj" />
   </Folder>

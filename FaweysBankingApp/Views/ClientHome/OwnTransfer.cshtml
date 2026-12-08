@@ -1,0 +1,29 @@
+﻿@model FaweysBankingApp.Models.Client.OwnTransferViewModel
+@{ ViewData["Title"] = "Transferencia entre cuentas propias"; }
+
+<h1>Transferencia entre cuentas propias</h1>
+<form asp-action="OwnTransferPreview" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="FromAccount" class="form-label"></label>
+        <select asp-for="FromAccount" asp-items="Model.Accounts" class="form-select">
+            <option value="">-- Seleccione cuenta origen --</option>
+        </select>
+        <span asp-validation-for="FromAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ToAccount" class="form-label"></label>
+        <select asp-for="ToAccount" asp-items="Model.DestinationAccounts" class="form-select">
+            <option value="">-- Seleccione cuenta destino --</option>
+        </select>
+        <span asp-validation-for="ToAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Previsualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

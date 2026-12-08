@@ -29,3 +29,46 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+
+.app-access-denied-wrapper {
+    min-height: 65vh;
+    padding: 2rem 1rem;
+}
+
+.app-access-denied-card {
+    width: 100%;
+    max-width: 480px;
+    border-radius: 1rem;
+}
+
+.app-access-denied-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #f8e9e7;
+    color: #b5473c;
+    font-size: 2.5rem;
+}
+
+.app-access-denied-title {
+    color: #2F4156;
+    font-weight: 600;
+}
+
+.app-access-denied-button {
+    background-color: #2F4156;
+    color: #fff;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s ease;
+}
+
+.app-access-denied-button:hover {
+    background-color: #243344;
+    color: #fff;
+}

@@ -1,0 +1,18 @@
+﻿@model UserViewModel
+@{
+	ViewData["Title"] = Model.IsActive ? "Inactivar usuario" : "Activar usuario";
+}
+
+<div class="text-center py-5">
+	<p class="fs-5 mb-4">
+		@(Model.IsActive ? "¿Está seguro que desea inactivar este usuario?" : "¿Está seguro que desea activar este usuario?")
+	</p>
+	<p class="text-muted">@Model.UserName</p>
+
+	<form asp-action="ChangeStatus" method="post" class="d-inline">
+		<input type="hidden" name="id" value="@Model.Id" />
+		<input type="hidden" name="activate" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
+		<a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+		<button type="submit" class="btn btn-primary">Aceptar</button>
+	</form>
+</div>

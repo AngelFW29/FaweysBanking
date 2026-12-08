@@ -1,0 +1,21 @@
+@model FaweysBankingApp.Models.Shared.PreviewViewModel
+@{
+    ViewData["Title"] = "Confirmar pago a tarjeta"; var form = (FaweysBankingApp.Models.Cashier.PayCardFormModel)ViewBag.Form;
+}
+
+<h1>@Model.Message</h1>
+<ul>
+    @foreach (var line in Model.Lines)
+    {
+        <li><strong>@line.Key:</strong> @line.Value</li>
+    }
+</ul>
+
+<form asp-action="PayCardConfirm" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="AccountNumber" value="@form.AccountNumber" />
+    <input type="hidden" name="CardNumber" value="@form.CardNumber" />
+    <input type="hidden" name="Amount" value="@form.Amount" />
+    <button type="submit" class="btn btn-success">Confirmar</button>
+    <a asp-action="PayCard" class="btn btn-secondary">Cancelar</a>
+</form>

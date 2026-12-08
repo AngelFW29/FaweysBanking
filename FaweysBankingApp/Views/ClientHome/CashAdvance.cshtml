@@ -1,0 +1,29 @@
+﻿@model FaweysBankingApp.Models.Client.CashAdvanceFormModel
+@{
+    ViewData["Title"] = "Avance de efectivo";
+}
+
+<h1>Avance de efectivo</h1>
+<p class="text-muted">Interés aplicado: <strong>6.25%</strong> sobre el monto del avance.</p>
+
+<form asp-action="CashAdvancePreview" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="CardNumber" class="form-label"></label>
+        <input asp-for="CardNumber" class="form-control" />
+        <span asp-validation-for="CardNumber" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ToAccount" class="form-label"></label>
+        <input asp-for="ToAccount" class="form-control" />
+        <span asp-validation-for="ToAccount" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" type="number" step="0.01" class="form-control" />
+        <span asp-validation-for="Amount" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Previsualizar</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

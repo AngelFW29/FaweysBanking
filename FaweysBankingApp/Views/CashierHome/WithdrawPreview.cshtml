@@ -1,0 +1,20 @@
+@model FaweysBankingApp.Models.Shared.PreviewViewModel
+@{
+    ViewData["Title"] = "Confirmar retiro"; var form = (FaweysBankingApp.Models.Cashier.WithdrawFormModel)ViewBag.Form;
+}
+
+<h1>@Model.Message</h1>
+<ul>
+    @foreach (var line in Model.Lines)
+    {
+        <li><strong>@line.Key:</strong> @line.Value</li>
+    }
+</ul>
+
+<form asp-action="WithdrawConfirm" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="AccountNumber" value="@form.AccountNumber" />
+    <input type="hidden" name="Amount" value="@form.Amount" />
+    <button type="submit" class="btn btn-success">Confirmar</button>
+    <a asp-action="Withdraw" class="btn btn-secondary">Cancelar</a>
+</form>
