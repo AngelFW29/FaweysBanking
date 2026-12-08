@@ -8,22 +8,22 @@
 <h1>Asignar cuenta de ahorro secundaria</h1>
 <p class="text-muted">Paso 2 de 2: indique el balance inicial de la nueva cuenta.</p>
 
-<div class="card mb-3">
+<div class="card mb-4 savings-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">Cliente</dt>
             <dd class="col-sm-9">@clientFullName</dd>
             <dt class="col-sm-3">Tipo de cuenta</dt>
-            <dd class="col-sm-9">Secundaria</dd>
+            <dd class="col-sm-9"><span class="savings-type-badge">Secundaria</span></dd>
         </dl>
     </div>
 </div>
 
-<form asp-action="Create" method="post" class="col-md-6">
+<form asp-action="Create" method="post" class="savings-form savings-form-narrow">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="ClientId" />
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="mb-3">
         <label asp-for="InitialBalance" class="form-label"></label>
@@ -32,8 +32,8 @@
         <span asp-validation-for="InitialBalance" class="text-danger"></span>
     </div>
 
-    <button type="submit" class="btn btn-success">Guardar cuenta</button>
-    <a asp-action="SelectClient" class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">Guardar cuenta</button>
+    <a asp-action="SelectClient" class="btn btn-outline-secondary">Cancelar</a>
 </form>
 
 @section Scripts {

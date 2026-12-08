@@ -17,17 +17,17 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<div class="card mb-4">
+<div class="card mb-4 loan-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.LoanNumber)</dt>
-            <dd class="col-sm-9">@Model.LoanNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.LoanNumber</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CapitalAmount)</dt>
-            <dd class="col-sm-9">@Model.CapitalAmount.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.CapitalAmount.ToString("C2", culture)</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AnnualInterestRate)</dt>
             <dd class="col-sm-9">@Model.AnnualInterestRate.ToString("0.####")%</dd>
@@ -36,18 +36,18 @@
             <dd class="col-sm-9">@Model.TermInMonths meses</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.StatusText)</dt>
-            <dd class="col-sm-9">@Model.StatusText</dd>
+            <dd class="col-sm-9"><span class="loan-status-badge">@Model.StatusText</span></dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientStatusText)</dt>
-            <dd class="col-sm-9">@Model.ClientStatusText</dd>
+            <dd class="col-sm-9"><span class="loan-status-badge loan-status-secondary">@Model.ClientStatusText</span></dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.PendingAmount)</dt>
-            <dd class="col-sm-9">@Model.PendingAmount.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.PendingAmount.ToString("C2", culture)</dd>
         </dl>
     </div>
 </div>
 
-<h2>Tabla de amortización</h2>
+<h2 class="loan-section-title">Tabla de amortización</h2>
 
 @if (Model.Installments.Count == 0)
 {
@@ -55,8 +55,8 @@
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
+    <div class="table-responsive loan-table-wrapper">
+        <table class="table table-hover align-middle loan-table">
             <thead>
                 <tr>
                     <th class="text-center">Número de cuota</th>
@@ -78,7 +78,7 @@ else
                         <td class="text-end">@installment.InstallmentAmount.ToString("C2", culture)</td>
                         <td class="text-end">@installment.InterestAmount.ToString("C2", culture)</td>
                         <td class="text-end">@installment.CapitalAmount.ToString("C2", culture)</td>
-                        <td class="text-end">@installment.PendingAmount.ToString("C2", culture)</td>
+                        <td class="text-end fw-semibold">@installment.PendingAmount.ToString("C2", culture)</td>
                         <td>@installment.PaymentStatusText</td>
                         <td class="text-center">@installment.LateText</td>
                     </tr>
@@ -88,4 +88,4 @@ else
     </div>
 }
 
-<a asp-action="Index" class="btn btn-secondary">Volver atrás</a>
+<a asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>

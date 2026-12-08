@@ -7,18 +7,19 @@
 
 <h1>Advertencia de riesgo</h1>
 
-<div class="alert alert-warning">
+<div class="alert alert-warning loan-risk-alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
     @Model.Message
 </div>
 
-<div class="card mb-4">
+<div class="card mb-4 loan-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-4">Cliente</dt>
-            <dd class="col-sm-8">@Model.ClientFullName</dd>
+            <dd class="col-sm-8 fw-semibold">@Model.ClientFullName</dd>
 
             <dt class="col-sm-4">Monto a prestar</dt>
-            <dd class="col-sm-8">@Model.Amount.ToString("C2", culture)</dd>
+            <dd class="col-sm-8 fw-semibold">@Model.Amount.ToString("C2", culture)</dd>
 
             <dt class="col-sm-4">Plazo</dt>
             <dd class="col-sm-8">@Model.TermInMonths meses</dd>
@@ -38,6 +39,6 @@
     <input type="hidden" asp-for="AnnualInterestRate" />
     <input type="hidden" asp-for="Message" />
 
-    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
     <button type="submit" class="btn btn-danger">Confirmar asignación</button>
 </form>

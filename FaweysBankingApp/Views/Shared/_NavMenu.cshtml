@@ -1,60 +1,193 @@
-﻿<header>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-        <div class="container">
-            <i class="bi bi-bank">
-                <span class="navbar-brand">FaweysBanking</span>
-            </i>
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 
+    string IsActive(string controller, string? action = null)
+    {
+        bool sameController = currentController == controller;
+        return sameController && (action == null || currentAction == action) ? "active" : "";
+    }
+
+    var isClientTransactionActive = currentController == "ClientHome" &&
+        new[] { "Express", "PayCard", "PayLoan", "TransferToBeneficiary", "OwnTransfer" }.Contains(currentAction);
+}
+
+<header>
+    <div class="app-mobile-header">
+        <div class="app-brand">
+            <i class="bi bi-bank"></i>
+            <span>FaweysBanking</span>
+        </div>
+
+        <button class="app-menu-toggle" type="button" data-bs-toggle="collapse"
+                data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Abrir menú">
+            <i class="bi bi-list"></i>
+        </button>
+    </div>
+
+    <aside class="app-sidebar">
+        <div class="app-sidebar-brand">
+            <div class="app-brand">
+                <i class="bi bi-bank"></i>
+                <span>FaweysBanking</span>
+            </div>
+            <span class="app-brand-caption">BANKING SYSTEM</span>
+        </div>
+
+        <div class="collapse app-sidebar-menu" id="mainMenu">
             @if (User.Identity?.IsAuthenticated == true)
             {
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#mainMenu" aria-controls="mainMenu" aria-expanded="false" aria-label="Menú">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+                <div class="app-sidebar-content">
+                    <div class="app-nav-section">
+                        <span class="app-nav-heading">MENÚ PRINCIPAL</span>
 
-                <div class="collapse navbar-collapse" id="mainMenu">
-                    <ul class="navbar-nav me-auto">
-                        @if (User.IsInRole(nameof(Roles.Administrador)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="AdminHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Gestión de usuarios</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="Loan" asp-action="Index">Gestión de préstamos</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CreditCard" asp-action="Index">Gestión de tarjetas de crédito</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="SavingsAccount" asp-action="Index">Gestión de cuentas de ahorro</a></li>
-                        }
-                        else if (User.IsInRole(nameof(Roles.Cajero)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Deposit">Depósito</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="Withdraw">Retiro</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayCard">Pago a tarjeta de crédito</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="PayLoan">Pago a préstamo</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="CashierHome" asp-action="ThirdParty">Transacciones a cuentas de terceros</a></li>
-                        }
-                        else if (User.IsInRole(nameof(Roles.Cliente)))
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Transacciones</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="Express">Express</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayCard">Tarjeta de crédito</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="PayLoan">Préstamo</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="TransferToBeneficiary">A beneficiario</a></li>
-                                    <li><a class="dropdown-item" asp-controller="ClientHome" asp-action="OwnTransfer">Entre cuentas propias</a></li>
+                        <nav class="app-nav">
+                            @if (User.IsInRole(nameof(Roles.Administrador)))
+                            {
+                                <ul class="list-unstyled mb-0">
+                                    <li>
+                                        <a class="app-nav-link @IsActive("AdminHome")" asp-controller="AdminHome" asp-action="Index">
+                                            <i class="bi bi-grid-1x2"></i>
+                                            <span>Dashboard</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("Users")" asp-controller="Users" asp-action="Index">
+                                            <i class="bi bi-people"></i>
+                                            <span>Gestión de usuarios</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("Loan")" asp-controller="Loan" asp-action="Index">
+                                            <i class="bi bi-cash-stack"></i>
+                                            <span>Préstamos</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CreditCard")" asp-controller="CreditCard" asp-action="Index">
+                                            <i class="bi bi-credit-card"></i>
+                                            <span>Tarjetas de crédito</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("SavingsAccount")" asp-controller="SavingsAccount" asp-action="Index">
+                                            <i class="bi bi-wallet2"></i>
+                                            <span>Cuentas de ahorro</span>
+                                        </a>
+                                    </li>
                                 </ul>
-                            </li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="Beneficiaries">Beneficiarios</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="CashAdvance">Avance de efectivo</a></li>
-                            <li class="nav-item"><a class="nav-link" asp-controller="ClientHome" asp-action="OwnTransfer">Transferencia</a></li>
-                        }
-                    </ul>
+                            }
+                            else if (User.IsInRole(nameof(Roles.Cajero)))
+                            {
+                                <ul class="list-unstyled mb-0">
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "Index")" asp-controller="CashierHome" asp-action="Index">
+                                            <i class="bi bi-grid-1x2"></i>
+                                            <span>Dashboard</span>
+                                        </a>
+                                    </li>
+                                </ul>
 
-                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-flex">
-                        <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
-                    </form>
+                                <span class="app-nav-heading mt-4">OPERACIONES</span>
+
+                                <ul class="list-unstyled mb-0">
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "Deposit")" asp-controller="CashierHome" asp-action="Deposit">
+                                            <i class="bi bi-box-arrow-in-down"></i>
+                                            <span>Depósitos</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "Withdraw")" asp-controller="CashierHome" asp-action="Withdraw">
+                                            <i class="bi bi-box-arrow-up"></i>
+                                            <span>Retiros</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "PayCard")" asp-controller="CashierHome" asp-action="PayCard">
+                                            <i class="bi bi-credit-card"></i>
+                                            <span>Pago de tarjetas</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "PayLoan")" asp-controller="CashierHome" asp-action="PayLoan">
+                                            <i class="bi bi-cash-coin"></i>
+                                            <span>Pago de préstamos</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("CashierHome", "ThirdParty")" asp-controller="CashierHome" asp-action="ThirdParty">
+                                            <i class="bi bi-arrow-left-right"></i>
+                                            <span>Transacciones a terceros</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            }
+                            else if (User.IsInRole(nameof(Roles.Cliente)))
+                            {
+                                <ul class="list-unstyled mb-0">
+                                    <li>
+                                        <a class="app-nav-link @IsActive("ClientHome", "Index")" asp-controller="ClientHome" asp-action="Index">
+                                            <i class="bi bi-grid-1x2"></i>
+                                            <span>Dashboard</span>
+                                        </a>
+                                    </li>
+                                </ul>
+
+                                <span class="app-nav-heading mt-4">OPERACIONES</span>
+
+                                <ul class="list-unstyled mb-0">
+                                    <li class="app-nav-group">
+                                        <a class="app-nav-link @(isClientTransactionActive ? "active" : "")"
+                                           href="#clientTransactions" data-bs-toggle="collapse" role="button"
+                                           aria-expanded="@(isClientTransactionActive ? "true" : "false")"
+                                           aria-controls="clientTransactions">
+                                            <i class="bi bi-arrow-left-right"></i>
+                                            <span>Transacciones</span>
+                                            <i class="bi bi-chevron-down app-nav-chevron"></i>
+                                        </a>
+
+                                        <div class="collapse app-submenu @(isClientTransactionActive ? "show" : "")" id="clientTransactions">
+                                            <a class="app-submenu-link" asp-controller="ClientHome" asp-action="Express">Transferencia Express</a>
+                                            <a class="app-submenu-link" asp-controller="ClientHome" asp-action="PayCard">Tarjeta de crédito</a>
+                                            <a class="app-submenu-link" asp-controller="ClientHome" asp-action="PayLoan">Préstamo</a>
+                                            <a class="app-submenu-link" asp-controller="ClientHome" asp-action="TransferToBeneficiary">A beneficiario</a>
+                                            <a class="app-submenu-link" asp-controller="ClientHome" asp-action="OwnTransfer">Entre cuentas propias</a>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("ClientHome", "Beneficiaries")" asp-controller="ClientHome" asp-action="Beneficiaries">
+                                            <i class="bi bi-person-lines-fill"></i>
+                                            <span>Beneficiarios</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("ClientHome", "CashAdvance")" asp-controller="ClientHome" asp-action="CashAdvance">
+                                            <i class="bi bi-cash"></i>
+                                            <span>Avance de efectivo</span>
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="app-nav-link @IsActive("ClientHome", "OwnTransfer")" asp-controller="ClientHome" asp-action="OwnTransfer">
+                                            <i class="bi bi-wallet2"></i>
+                                            <span>Transferencia</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            }
+                        </nav>
+                    </div>
+
+                    <div class="app-sidebar-footer">
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="app-logout-button">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Cerrar sesión</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             }
         </div>
-    </nav>
+    </aside>
 </header>

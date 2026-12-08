@@ -6,11 +6,11 @@
 
 <h1>Modificar tasa de interés</h1>
 
-<div class="card mb-4">
+<div class="card mb-4 loan-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">Número de préstamo</dt>
-            <dd class="col-sm-9">@Model.LoanNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.LoanNumber</dd>
 
             <dt class="col-sm-3">Cliente</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
@@ -18,11 +18,11 @@
     </div>
 </div>
 
-<form asp-action="EditRate" method="post" class="col-md-6">
+<form asp-action="EditRate" method="post" class="loan-form loan-form-narrow">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="LoanId" />
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="mb-3">
         <label asp-for="AnnualInterestRate" class="form-label"></label>
@@ -34,5 +34,5 @@
     </div>
 
     <button type="submit" class="btn btn-primary">Modificar tasa</button>
-    <a asp-action="Index" class="btn btn-secondary">Volver atrás</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver atrás</a>
 </form>

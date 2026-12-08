@@ -16,17 +16,17 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<div class="card mb-4">
+<div class="card mb-4 savings-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AccountNumber)</dt>
-            <dd class="col-sm-9">@Model.AccountNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.AccountNumber</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Balance)</dt>
-            <dd class="col-sm-9">@Model.Balance.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.Balance.ToString("C2", culture)</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Type)</dt>
             <dd class="col-sm-9">@Model.Type</dd>
@@ -37,8 +37,8 @@
     </div>
 </div>
 
-<h2 class="h4">Transacciones</h2>
-<p class="text-muted">Total de transacciones: @Model.TotalRecords</p>
+<h2 class="savings-section-title">Transacciones</h2>
+<p class="text-muted savings-total">Total de transacciones: <strong>@Model.TotalRecords</strong></p>
 
 @if (Model.Transactions.Count == 0)
 {
@@ -46,36 +46,38 @@
 }
 else
 {
-    <table class="table table-striped table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Fecha</th>
-                <th>Tipo</th>
-                <th class="text-end">Monto</th>
-                <th>Beneficiario</th>
-                <th>Origen</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (AccountTransactionViewModel transaction in Model.Transactions)
-            {
+    <div class="table-responsive savings-table-wrapper">
+        <table class="table table-hover align-middle savings-table">
+            <thead>
                 <tr>
-                    <td>@transaction.Date.ToString("dd/MM/yyyy HH:mm", culture)</td>
-                    <td>@transaction.Type</td>
-                    <td class="text-end">@transaction.Amount.ToString("C2", culture)</td>
-                    <td>@(string.IsNullOrWhiteSpace(transaction.Beneficiary) ? "-" : transaction.Beneficiary)</td>
-                    <td>@(string.IsNullOrWhiteSpace(transaction.Origin) ? "-" : transaction.Origin)</td>
-                    <td>@transaction.Status</td>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Monto</th>
+                    <th>Beneficiario</th>
+                    <th>Origen</th>
+                    <th>Estado</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (AccountTransactionViewModel transaction in Model.Transactions)
+                {
+                    <tr>
+                        <td class="text-nowrap">@transaction.Date.ToString("dd/MM/yyyy HH:mm", culture)</td>
+                        <td>@transaction.Type</td>
+                        <td class="text-end fw-semibold">@transaction.Amount.ToString("C2", culture)</td>
+                        <td>@(string.IsNullOrWhiteSpace(transaction.Beneficiary) ? "-" : transaction.Beneficiary)</td>
+                        <td>@(string.IsNullOrWhiteSpace(transaction.Origin) ? "-" : transaction.Origin)</td>
+                        <td>@transaction.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
     @if (Model.TotalPages > 1)
     {
         <nav aria-label="Paginación de transacciones">
-            <ul class="pagination">
+            <ul class="pagination savings-pagination">
                 <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
                     <a class="page-link" asp-action="Details"
                        asp-route-accountNumber="@Model.AccountNumber"
@@ -99,4 +101,4 @@ else
     }
 }
 
-<a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+<a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>

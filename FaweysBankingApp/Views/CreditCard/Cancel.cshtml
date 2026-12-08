@@ -8,23 +8,23 @@
 
 <h1>Cancelar tarjeta de crédito</h1>
 
-<div class="alert alert-warning">
+<div class="alert alert-warning credit-card-cancel-alert">
     @Model.ConfirmationMessage
     La tarjeta quedará en estado <strong>Cancelada</strong> y no podrá utilizarse nuevamente.
     Esta acción no se puede revertir.
 </div>
 
-<div class="card mb-4">
+<div class="card mb-4 credit-card-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.MaskedCardNumber)</dt>
-            <dd class="col-sm-9">@Model.MaskedCardNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.MaskedCardNumber</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
 
             <dt class="col-sm-3">Monto adeudado</dt>
-            <dd class="col-sm-9">@Model.CurrentDebt.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.CurrentDebt.ToString("C2", culture)</dd>
         </dl>
     </div>
 </div>
@@ -41,5 +41,5 @@
     <button type="submit" class="btn btn-danger" disabled="@(Model.CurrentDebt > 0m)">
         Confirmar cancelación
     </button>
-    <a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
 </form>

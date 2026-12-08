@@ -5,18 +5,22 @@
 }
 
 <h1>@Model.Message</h1>
-<ul>
+
+<ul class="client-preview-list">
     @foreach (var line in Model.Lines)
     {
         <li><strong>@line.Key:</strong> @line.Value</li>
     }
 </ul>
 
-<form asp-action="ExpressConfirm" method="post">
+<form asp-action="ExpressConfirm" method="post" class="client-form">
     @Html.AntiForgeryToken()
     <input type="hidden" name="FromAccount" value="@form.FromAccount" />
     <input type="hidden" name="ToAccount" value="@form.ToAccount" />
     <input type="hidden" name="Amount" value="@form.Amount" />
-    <button type="submit" class="btn btn-success">Confirmar</button>
-    <a asp-action="Express" class="btn btn-secondary">Cancelar</a>
+
+    <div class="client-form-actions">
+        <button type="submit" class="btn btn-primary">Confirmar</button>
+        <a asp-action="Express" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
 </form>
