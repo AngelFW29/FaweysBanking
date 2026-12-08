@@ -89,7 +89,7 @@ namespace FaweysBankingApp.Core.Application.Features.Users.Commands
                 IdCard = command.Identification!,
                 Email = command.Email!,
                 UserName = command.UserName!,
-                Password = string.IsNullOrEmpty(command.Password) ? null : command.Password, // check
+                Password = string.IsNullOrEmpty(command.Password) ? null! : command.Password,
                 AdditionalAmount = command.AdditionalAmount
             };
 
