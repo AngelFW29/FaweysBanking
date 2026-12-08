@@ -3,11 +3,7 @@ using FaweysBankingApp.Core.Application.Exceptions;
 using FaweysBankingApp.Core.Application.Interfaces;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Infrastructure.Identity.Entities;
-using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using System.Net;
 
 namespace FaweysBankingApp.Infrastructure.Identity.Services
@@ -53,7 +49,7 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 throw new BusinessException(ResetEmailFailedMessage);
         }
 
-        #region Private method & const
+        #region Private method & const messages
         private static string BuildResetTokenEmail(AppUser user, string token)
         {
             var name = WebUtility.HtmlEncode(user.FirstName);

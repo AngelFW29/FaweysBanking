@@ -45,11 +45,10 @@ namespace FaweysBankingApp.Infrastructure.Persistence
             services.AddScoped<IBeneficiaryRepository, BeneficiaryRepository>();
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<ITransactionRepository, TransactionRepository>();
+            services.AddScoped<ICommerceRepository, CommerceRepository>();
             #endregion
         }
-
-        public static async Task RunPersistenceSeedAsync(this IServiceProvider service,
-            string adminId, string clientId, string commerceUserId)
+        public static async Task RunPersistenceSeedAsync(this IServiceProvider service, string adminId, string clientId, string commerceUserId)
         {
             using var scope = service.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<FaweysBankingAppContext>();

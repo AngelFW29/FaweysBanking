@@ -29,5 +29,4 @@ namespace FaweysBankingApp.Core.Application.Features.Account.Commands
             return new JwtResponseDto { Jwt = jwt };
         }
     }
-
 }

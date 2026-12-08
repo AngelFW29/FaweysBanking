@@ -1,4 +1,5 @@
 ﻿using FaweysBankingApp.Core.Application.Dtos.Client;
+using FaweysBankingApp.Core.Application.Dtos.User;
 
 namespace FaweysBankingApp.Core.Application.Interfaces
 {
@@ -19,5 +20,7 @@ namespace FaweysBankingApp.Core.Application.Interfaces
         Task<IReadOnlyDictionary<string, string>> GetNamesByIdsAsync(
             IEnumerable<string> userIds,
             CancellationToken cancellationToken = default);
+
+        Task<AccountHolderSummaryDto?> GetAccountHolderByIdAsync(string userId, CancellationToken cancellationToken = default);
     }
 }
