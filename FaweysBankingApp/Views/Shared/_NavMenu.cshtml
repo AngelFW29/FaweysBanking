@@ -17,7 +17,7 @@
                         @if (User.IsInRole(nameof(Roles.Administrador)))
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="AdminHome" asp-action="Index">Home</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#">Gestión de usuarios</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Users" asp-action="Index">Gestión de usuarios</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="Loan" asp-action="Index">Gestión de préstamos</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="CreditCard" asp-action="Index">Gestión de tarjetas de crédito</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="SavingsAccount" asp-action="Index">Gestión de cuentas de ahorro</a></li>
