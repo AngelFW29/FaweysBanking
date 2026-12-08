@@ -3,6 +3,9 @@
     <Project Path="../FaweysBankingApp.Core.Application/FaweysBankingApp.Core.Application.csproj" />
     <Project Path="../FaweysBankingApp.Core.Domain/FaweysBankingApp.Core.Domain.csproj" />
   </Folder>
+  <Folder Name="/Elementos de la solución/">
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/Infrastructure/">
     <Project Path="../FaweysBankingApp.Infrastructure.Identity/FaweysBankingApp.Infrastructure.Identity.csproj" Id="5b567e26-5817-4704-a88f-96a9b17105f4" />
     <Project Path="../FaweysBankingApp.Infrastructure.Persistence/FaweysBankingApp.Infrastructure.Persistence.csproj" />
