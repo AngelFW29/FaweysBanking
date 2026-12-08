@@ -1,20 +1,25 @@
 @model FaweysBankingApp.Models.Shared.PreviewViewModel
 @{
-    ViewData["Title"] = "Confirmar depósito"; var form = (FaweysBankingApp.Models.Cashier.DepositFormModel)ViewBag.Form;
+    ViewData["Title"] = "Confirmar depósito";
+    var form = (FaweysBankingApp.Models.Cashier.DepositFormModel)ViewBag.Form;
 }
 
 <h1>@Model.Message</h1>
-<ul>
+
+<ul class="cashier-preview-list">
     @foreach (var line in Model.Lines)
     {
         <li><strong>@line.Key:</strong> @line.Value</li>
     }
 </ul>
 
-<form asp-action="DepositConfirm" method="post">
+<form asp-action="DepositConfirm" method="post" class="cashier-preview-form">
     @Html.AntiForgeryToken()
     <input type="hidden" name="AccountNumber" value="@form.AccountNumber" />
     <input type="hidden" name="Amount" value="@form.Amount" />
-    <button type="submit" class="btn btn-success">Confirmar</button>
-    <a asp-action="Deposit" class="btn btn-secondary">Cancelar</a>
+
+    <div class="cashier-form-actions">
+        <button type="submit" class="btn btn-primary">Confirmar</button>
+        <a asp-action="Deposit" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
 </form>

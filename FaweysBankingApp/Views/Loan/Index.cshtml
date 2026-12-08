@@ -22,7 +22,7 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+<form asp-action="Index" method="get" class="row g-3 align-items-end mb-4 loan-filter">
     <div class="col-md-3">
         <label class="form-label" for="IdCard">Cédula</label>
         <input id="IdCard" name="IdCard" value="@Model.Filter.IdCard"
@@ -37,16 +37,16 @@
             <option value="3" selected="@(Model.Filter.StatusFilter == LoanStatusFilter.All ? "selected" : null)">Todos</option>
         </select>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-6 loan-filter-actions">
         <button type="submit" class="btn btn-primary">Buscar</button>
-        <a asp-action="Index" class="btn btn-secondary">Limpiar</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Limpiar</a>
         <a asp-action="SelectClient" class="btn btn-success">Asignar préstamo</a>
     </div>
 </form>
 
 <div asp-validation-summary="All" class="text-danger"></div>
 
-<p class="text-muted">Total de préstamos: @Model.TotalRecords</p>
+<p class="text-muted loan-total">Total de préstamos: <strong>@Model.TotalRecords</strong></p>
 
 @if (Model.Loans.Count == 0)
 {
@@ -54,54 +54,56 @@
 }
 else
 {
-    <table class="table table-striped table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Número de préstamo</th>
-                <th>Cliente</th>
-                <th class="text-end">Capital aprobado</th>
-                <th class="text-center">Cuotas pagadas</th>
-                <th class="text-end">Monto pendiente</th>
-                <th class="text-end">Tasa anual</th>
-                <th class="text-center">Plazo</th>
-                <th>Estado del préstamo</th>
-                <th>Estado del cliente</th>
-                <th class="text-end">Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (LoanViewModel loan in Model.Loans)
-            {
+    <div class="table-responsive loan-table-wrapper">
+        <table class="table table-hover align-middle loan-table">
+            <thead>
                 <tr>
-                    <td>@loan.LoanNumber</td>
-                    <td>@loan.ClientFullName</td>
-                    <td class="text-end">@loan.CapitalAmount.ToString("C2", culture)</td>
-                    <td class="text-center">@loan.PaidInstallments / @loan.TotalInstallments</td>
-                    <td class="text-end">@loan.PendingAmount.ToString("C2", culture)</td>
-                    <td class="text-end">@loan.AnnualInterestRate.ToString("0.####")%</td>
-                    <td class="text-center">@loan.TermInMonths meses</td>
-                    <td>@loan.StatusText</td>
-                    <td>@loan.ClientStatusText</td>
-                    <td class="text-end">
-                        <a asp-action="Details"
-                           asp-route-loanId="@loan.Id"
-                           class="btn btn-sm btn-info">Ver detalles</a>
-                        @if (loan.CanBeEdited)
-                        {
-                            <a asp-action="EditRate"
-                               asp-route-loanId="@loan.Id"
-                               class="btn btn-sm btn-primary">Editar</a>
-                        }
-                    </td>
+                    <th>Número de préstamo</th>
+                    <th>Cliente</th>
+                    <th class="text-end">Capital aprobado</th>
+                    <th class="text-center">Cuotas pagadas</th>
+                    <th class="text-end">Monto pendiente</th>
+                    <th class="text-end">Tasa anual</th>
+                    <th class="text-center">Plazo</th>
+                    <th>Estado del préstamo</th>
+                    <th>Estado del cliente</th>
+                    <th class="text-end">Acciones</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (LoanViewModel loan in Model.Loans)
+                {
+                    <tr>
+                        <td class="fw-semibold">@loan.LoanNumber</td>
+                        <td>@loan.ClientFullName</td>
+                        <td class="text-end">@loan.CapitalAmount.ToString("C2", culture)</td>
+                        <td class="text-center">@loan.PaidInstallments / @loan.TotalInstallments</td>
+                        <td class="text-end fw-semibold">@loan.PendingAmount.ToString("C2", culture)</td>
+                        <td class="text-end">@loan.AnnualInterestRate.ToString("0.####")%</td>
+                        <td class="text-center">@loan.TermInMonths meses</td>
+                        <td><span class="loan-status-badge">@loan.StatusText</span></td>
+                        <td><span class="loan-status-badge loan-status-secondary">@loan.ClientStatusText</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details"
+                               asp-route-loanId="@loan.Id"
+                               class="btn btn-sm btn-outline-primary">Ver detalles</a>
+                            @if (loan.CanBeEdited)
+                            {
+                                <a asp-action="EditRate"
+                                   asp-route-loanId="@loan.Id"
+                                   class="btn btn-sm btn-primary">Editar</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
     @if (Model.TotalPages > 1)
     {
         <nav aria-label="Paginación de préstamos">
-            <ul class="pagination">
+            <ul class="pagination loan-pagination">
                 <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
                     <a class="page-link" asp-action="Index"
                        asp-route-idCard="@Model.Filter.IdCard"

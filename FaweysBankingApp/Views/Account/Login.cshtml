@@ -3,10 +3,12 @@
 	ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="row justify-content-center">
-	<div class="col-md-5">
+<div class="row justify-content-center w-100">
+	<div class="col-12 col-sm-10 col-md-7 col-lg-5">
 		<div class="card shadow-sm">
 			<div class="card-body p-4">
+				<partial name="_AccountBrand" />
+
 				<h2 class="h4 mb-4 text-center">Iniciar sesión</h2>
 
 				@if (ViewData["WarningMessage"] is string warningMessage)

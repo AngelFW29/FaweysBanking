@@ -18,34 +18,36 @@
     <div class="alert alert-danger">@error</div>
 }
 
-<div class="card mb-4">
+<div class="card mb-4 credit-card-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.MaskedCardNumber)</dt>
-            <dd class="col-sm-9">@Model.MaskedCardNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.MaskedCardNumber</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CreditLimit)</dt>
-            <dd class="col-sm-9">@Model.CreditLimit.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.CreditLimit.ToString("C2", culture)</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AvailableCredit)</dt>
-            <dd class="col-sm-9">@Model.AvailableCredit.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.AvailableCredit.ToString("C2", culture)</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CurrentDebt)</dt>
-            <dd class="col-sm-9">@Model.CurrentDebt.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.CurrentDebt.ToString("C2", culture)</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ExpirationDate)</dt>
             <dd class="col-sm-9">@Model.ExpirationDate</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Status)</dt>
-            <dd class="col-sm-9">@EnumDisplay.For(Model.Status)</dd>
+            <dd class="col-sm-9">
+                <span class="credit-card-status-badge">@EnumDisplay.For(Model.Status)</span>
+            </dd>
         </dl>
     </div>
 </div>
 
-<h2>Consumos</h2>
+<h2 class="credit-card-section-title">Consumos</h2>
 
 @if (Model.Consumptions.Count == 0)
 {
@@ -53,34 +55,36 @@
 }
 else
 {
-    <table class="table table-striped table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Fecha</th>
-                <th>Comercio</th>
-                <th>Tipo</th>
-                <th class="text-end">Monto</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (CardConsumptionViewModel consumption in Model.Consumptions)
-            {
+    <div class="table-responsive credit-card-table-wrapper">
+        <table class="table table-hover align-middle credit-card-table">
+            <thead>
                 <tr>
-                    <td>@consumption.Date.ToString("dd/MM/yyyy HH:mm", culture)</td>
-                    <td>@consumption.CommerceName</td>
-                    <td>@(consumption.IsCashAdvance ? "Avance de efectivo" : "Consumo")</td>
-                    <td class="text-end">@consumption.Amount.ToString("C2", culture)</td>
-                    <td>@EnumDisplay.For(consumption.Status)</td>
+                    <th>Fecha</th>
+                    <th>Comercio</th>
+                    <th>Tipo</th>
+                    <th class="text-end">Monto</th>
+                    <th>Estado</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (CardConsumptionViewModel consumption in Model.Consumptions)
+                {
+                    <tr>
+                        <td class="text-nowrap">@consumption.Date.ToString("dd/MM/yyyy HH:mm", culture)</td>
+                        <td>@consumption.CommerceName</td>
+                        <td>@(consumption.IsCashAdvance ? "Avance de efectivo" : "Consumo")</td>
+                        <td class="text-end text-nowrap fw-semibold">@consumption.Amount.ToString("C2", culture)</td>
+                        <td>@EnumDisplay.For(consumption.Status)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
     @if (Model.TotalPages > 1)
     {
         <nav aria-label="Paginación de consumos">
-            <ul class="pagination">
+            <ul class="pagination credit-card-pagination">
                 <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
                     <a class="page-link" asp-action="Details"
                        asp-route-cardId="@Model.Id"
@@ -104,4 +108,4 @@ else
     }
 }
 
-<a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+<a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>

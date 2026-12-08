@@ -7,23 +7,24 @@
 
 <h1>Cancelar cuenta secundaria</h1>
 
-<div class="alert alert-warning">
+<div class="alert alert-warning savings-cancel-alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
     Al cancelar la cuenta, el balance disponible será trasladado a la cuenta principal
     activa del cliente y la cuenta quedará en estado <strong>Cancelada</strong>.
     Esta acción no se puede revertir.
 </div>
 
-<div class="card mb-4">
+<div class="card mb-4 savings-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AccountNumber)</dt>
-            <dd class="col-sm-9">@Model.AccountNumber</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.AccountNumber</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
             <dd class="col-sm-9">@Model.ClientFullName</dd>
 
             <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Balance)</dt>
-            <dd class="col-sm-9">@Model.Balance.ToString("C2", culture)</dd>
+            <dd class="col-sm-9 fw-semibold">@Model.Balance.ToString("C2", culture)</dd>
         </dl>
     </div>
 </div>
@@ -33,5 +34,5 @@
     <input type="hidden" asp-for="AccountNumber" />
 
     <button type="submit" class="btn btn-danger">Confirmar cancelación</button>
-    <a asp-action="Index" class="btn btn-secondary">Volver al listado</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
 </form>

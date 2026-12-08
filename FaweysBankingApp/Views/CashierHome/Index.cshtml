@@ -4,22 +4,54 @@
 }
 
 <h1>Hola, cajero</h1>
+
 @if (TempData["Ok"] is string ok)
 {
     <div class="alert alert-success">@ok</div>
 }
 
-<div class="row mt-4">
-    <div class="col-md-3"><div class="card p-3"><h5>Transacciones hoy</h5><h2>@Model.TransactionsToday</h2></div></div>
-    <div class="col-md-3"><div class="card p-3"><h5>Pagos hoy</h5><h2>@Model.PaymentsToday</h2></div></div>
-    <div class="col-md-3"><div class="card p-3"><h5>Depósitos hoy</h5><h2>@Model.DepositsToday</h2></div></div>
-    <div class="col-md-3"><div class="card p-3"><h5>Retiros hoy</h5><h2>@Model.WithdrawalsToday</h2></div></div>
+<div class="row g-3 mt-3">
+    <div class="col-md-3 col-sm-6">
+        <div class="card cashier-stat-card">
+            <div class="card-body">
+                <h5>Transacciones hoy</h5>
+                <h2>@Model.TransactionsToday</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="card cashier-stat-card">
+            <div class="card-body">
+                <h5>Pagos hoy</h5>
+                <h2>@Model.PaymentsToday</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="card cashier-stat-card">
+            <div class="card-body">
+                <h5>Depósitos hoy</h5>
+                <h2>@Model.DepositsToday</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="card cashier-stat-card">
+            <div class="card-body">
+                <h5>Retiros hoy</h5>
+                <h2>@Model.WithdrawalsToday</h2>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="mt-4">
+<div class="cashier-dashboard-actions">
     <a class="btn btn-primary" asp-action="Deposit">Nuevo depósito</a>
-    <a class="btn btn-warning" asp-action="Withdraw">Nuevo retiro</a>
-    <a class="btn btn-info" asp-action="PayCard">Pago a tarjeta</a>
-    <a class="btn btn-success" asp-action="PayLoan">Pago a préstamo</a>
-    <a class="btn btn-secondary" asp-action="ThirdParty">Transacción a terceros</a>
+    <a class="btn btn-outline-primary" asp-action="Withdraw">Nuevo retiro</a>
+    <a class="btn btn-outline-primary" asp-action="PayCard">Pago a tarjeta</a>
+    <a class="btn btn-outline-primary" asp-action="PayLoan">Pago a préstamo</a>
+    <a class="btn btn-outline-secondary" asp-action="ThirdParty">Transacción a terceros</a>
 </div>

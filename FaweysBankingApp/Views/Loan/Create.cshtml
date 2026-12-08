@@ -9,24 +9,24 @@
 <h1>Asignar préstamo</h1>
 <p class="text-muted">Paso 2 de 2: configure el préstamo del cliente seleccionado.</p>
 
-<div class="card mb-3">
+<div class="card mb-4 loan-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">Cliente</dt>
             <dd class="col-sm-9">@clientFullName</dd>
             <dt class="col-sm-3">Estado inicial</dt>
-            <dd class="col-sm-9">Activo</dd>
+            <dd class="col-sm-9"><span class="loan-status-badge">Activo</span></dd>
         </dl>
     </div>
 </div>
 
-<form asp-action="Create" method="post" class="col-md-6">
+<form asp-action="Create" method="post" class="row g-3 loan-form">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="ClientId" />
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2 col-12"></div>
 
-    <div class="mb-3">
+    <div class="col-md-6">
         <label asp-for="TermInMonths" class="form-label"></label>
         <select asp-for="TermInMonths" class="form-select">
             @foreach (int term in terms)
@@ -37,13 +37,13 @@
         <span asp-validation-for="TermInMonths" class="text-danger"></span>
     </div>
 
-    <div class="mb-3">
+    <div class="col-md-6">
         <label asp-for="Amount" class="form-label"></label>
         <input asp-for="Amount" type="number" step="0.01" min="0.01" class="form-control" />
         <span asp-validation-for="Amount" class="text-danger"></span>
     </div>
 
-    <div class="mb-3">
+    <div class="col-md-6">
         <label asp-for="AnnualInterestRate" class="form-label"></label>
         <input asp-for="AnnualInterestRate" type="number" step="0.0001" min="0" class="form-control" />
         <span asp-validation-for="AnnualInterestRate" class="text-danger"></span>
@@ -52,6 +52,8 @@
         </div>
     </div>
 
-    <button type="submit" class="btn btn-success">Asignar préstamo</button>
-    <a asp-action="SelectClient" class="btn btn-secondary">Volver atrás</a>
+    <div class="col-12 loan-form-actions">
+        <button type="submit" class="btn btn-primary">Asignar préstamo</button>
+        <a asp-action="SelectClient" class="btn btn-outline-secondary">Volver atrás</a>
+    </div>
 </form>

@@ -1,18 +1,40 @@
 ﻿@model UserViewModel
+
 @{
-	ViewData["Title"] = Model.IsActive ? "Inactivar usuario" : "Activar usuario";
+    ViewData["Title"] = Model.IsActive ? "Inactivar usuario" : "Activar usuario";
 }
 
-<div class="text-center py-5">
-	<p class="fs-5 mb-4">
-		@(Model.IsActive ? "¿Está seguro que desea inactivar este usuario?" : "¿Está seguro que desea activar este usuario?")
-	</p>
-	<p class="text-muted">@Model.UserName</p>
+<div class="mb-4">
+    <h1 class="h3 mb-1">@ViewData["Title"]</h1>
+    <p class="text-muted mb-0">Confirma el cambio de estado de la cuenta.</p>
+</div>
 
-	<form asp-action="ChangeStatus" method="post" class="d-inline">
-		<input type="hidden" name="id" value="@Model.Id" />
-		<input type="hidden" name="activate" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
-		<a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
-		<button type="submit" class="btn btn-primary">Aceptar</button>
-	</form>
+<div class="card shadow-sm user-status-card">
+    <div class="card-body p-4 text-center">
+        <div class="user-status-icon mb-3">
+            <i class="bi @(Model.IsActive ? "bi-person-x" : "bi-person-check")"></i>
+        </div>
+
+        <h2 class="h5 mb-2">
+            @(Model.IsActive ? "¿Inactivar usuario?" : "¿Activar usuario?")
+        </h2>
+
+        <p class="text-muted mb-3">
+            @(Model.IsActive
+                ? "¿Está seguro que desea inactivar este usuario?"
+                : "¿Está seguro que desea activar este usuario?")
+        </p>
+
+        <p class="fw-semibold mb-4">@Model.UserName</p>
+
+        <form asp-action="ChangeStatus" method="post" class="d-flex flex-wrap justify-content-center gap-2">
+            <input type="hidden" name="id" value="@Model.Id" />
+            <input type="hidden" name="activate" value="@((!Model.IsActive).ToString().ToLowerInvariant())" />
+
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn @(Model.IsActive ? "btn-danger" : "btn-primary")">
+                Aceptar
+            </button>
+        </form>
+    </div>
 </div>

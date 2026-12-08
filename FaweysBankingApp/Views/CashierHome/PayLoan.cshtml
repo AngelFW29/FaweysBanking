@@ -4,24 +4,31 @@
 }
 
 <h1>Pago a préstamo</h1>
-<form asp-action="PayLoanPreview" method="post">
+
+<form asp-action="PayLoanPreview" method="post" class="cashier-form">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="text-danger"></div>
+
     <div class="mb-3">
         <label asp-for="AccountNumber" class="form-label"></label>
         <input asp-for="AccountNumber" class="form-control" />
         <span asp-validation-for="AccountNumber" class="text-danger"></span>
     </div>
+
     <div class="mb-3">
         <label asp-for="LoanNumber" class="form-label"></label>
         <input asp-for="LoanNumber" class="form-control" />
         <span asp-validation-for="LoanNumber" class="text-danger"></span>
     </div>
+
     <div class="mb-3">
         <label asp-for="Amount" class="form-label"></label>
         <input asp-for="Amount" type="number" step="0.01" class="form-control" />
         <span asp-validation-for="Amount" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-primary">Previsualizar</button>
-    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+
+    <div class="cashier-form-actions">
+        <button type="submit" class="btn btn-primary">Previsualizar</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
 </form>

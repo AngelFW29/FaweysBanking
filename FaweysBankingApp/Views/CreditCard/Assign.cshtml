@@ -8,22 +8,24 @@
 <h1>Asignar tarjeta de crédito</h1>
 <p class="text-muted">Paso 2 de 2: indique el límite de crédito de la nueva tarjeta.</p>
 
-<div class="card mb-3">
+<div class="card mb-4 credit-card-info-card">
     <div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">Cliente</dt>
             <dd class="col-sm-9">@clientFullName</dd>
             <dt class="col-sm-3">Estado inicial</dt>
-            <dd class="col-sm-9">Activa</dd>
+            <dd class="col-sm-9">
+                <span class="credit-card-status-badge">Activa</span>
+            </dd>
         </dl>
     </div>
 </div>
 
-<form asp-action="Assign" method="post" class="col-md-6">
+<form asp-action="Assign" method="post" class="col-md-6 credit-card-form">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="ClientId" />
 
-    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="mb-3">
         <label asp-for="CreditLimit" class="form-label"></label>
@@ -31,6 +33,6 @@
         <span asp-validation-for="CreditLimit" class="text-danger"></span>
     </div>
 
-    <button type="submit" class="btn btn-success">Asignar tarjeta</button>
-    <a asp-action="SelectClient" class="btn btn-secondary">Volver</a>
+    <button type="submit" class="btn btn-primary">Asignar tarjeta</button>
+    <a asp-action="SelectClient" class="btn btn-outline-secondary">Volver</a>
 </form>
