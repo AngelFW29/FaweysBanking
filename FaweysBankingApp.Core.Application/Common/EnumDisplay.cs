@@ -45,5 +45,20 @@ namespace FaweysBankingApp.Core.Application.Common
             ConsumptionStatus.Rejected => "RECHAZADO",
             _ => value.ToString()
         };
+
+        public static string For(LoanStatus value) => value switch
+        {
+            LoanStatus.Active => "Activo",
+            LoanStatus.Completed => "Completado",
+            _ => value.ToString()
+        };
+
+        public static string For(InstallmentPaymentStatus value) => value switch
+        {
+            InstallmentPaymentStatus.Pending => "Pendiente",
+            InstallmentPaymentStatus.PartiallyPaid => "Parcialmente pagada",
+            InstallmentPaymentStatus.Paid => "Pagada",
+            _ => value.ToString()
+        };
     }
 }

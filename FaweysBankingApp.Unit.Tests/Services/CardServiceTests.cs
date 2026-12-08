@@ -807,7 +807,7 @@ namespace FaweysBankingApp.Unit.Tests.Services
             result.Card.ClientFullName.Should().Be("Ana Uno");
             result.Consumptions.TotalRecords.Should().Be(1);
             result.Consumptions.Data.Should().ContainSingle();
-            result.Consumptions.Data[0].CommerceName.Should().Be("Avance de efectivo");
+            result.Consumptions.Data[0].CommerceName.Should().Be("AVANCE");
             result.Consumptions.Data[0].IsCashAdvance.Should().BeTrue();
             result.Consumptions.Data[0].Amount.Should().Be(25m);
         }

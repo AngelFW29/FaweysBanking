@@ -24,15 +24,14 @@ namespace FaweysBankingApp.Core.Application
             services.AddScoped<ICvcService, CvcService>();
             services.AddScoped<IClientDebtService, ClientDebtService>();
             services.AddScoped<ICardService, CardService>();
+            services.AddScoped<ILoanService, LoanService>();
+            services.AddScoped<IInstallmentOverdueService, InstallmentOverdueService>();
+            services.AddScoped<IReportService, ReportService>();
+
         }
         public static void AddApplicationLayerForWebApi(this IServiceCollection services)
         {
             var assembly = Assembly.GetExecutingAssembly();
-
-            services.AddScoped<IBankingService, BankingService>();
-            services.AddScoped<ICashierService, CashierService>();
-            services.AddScoped<IClientService, ClientService>();
-            services.AddScoped<IPaymentService, PaymentService>();
 
             services.AddMediatR(cfg =>
             {
@@ -42,6 +41,10 @@ namespace FaweysBankingApp.Core.Application
 
             services.AddValidatorsFromAssembly(assembly);
 
+            services.AddScoped<IBankingService, BankingService>();
+            services.AddScoped<ICashierService, CashierService>();
+            services.AddScoped<IClientService, ClientService>();
+            services.AddScoped<IPaymentService, PaymentService>();
             services.AddScoped<ICommerceService, CommerceService>();
         }
     }

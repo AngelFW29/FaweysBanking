@@ -39,6 +39,14 @@ namespace FaweysBankingApi.Handlers
             if (exception is RequestValidationException validation)
                 problem.Extensions["errors"] = validation.Errors;
 
+            if (exception is HighRiskConflictException highRisk)
+            {
+                problem.Extensions["riskType"] = highRisk.RiskType;
+                problem.Extensions["currentDebt"] = highRisk.CurrentDebt;
+                problem.Extensions["projectedDebt"] = highRisk.ProjectedDebt;
+                problem.Extensions["averageDebt"] = highRisk.AverageDebt;
+            }
+
             httpContext.Response.StatusCode = status;
             await httpContext.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
 

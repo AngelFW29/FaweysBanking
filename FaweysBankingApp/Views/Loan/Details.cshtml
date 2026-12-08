@@ -1,0 +1,91 @@
+@using FaweysBankingApp.Core.Application.Common.Messages
+@using FaweysBankingApp.Core.Application.ViewModels.Loan
+@model LoanDetailViewModel
+@{
+    ViewData["Title"] = "Detalle del préstamo";
+    var culture = new System.Globalization.CultureInfo("es-DO");
+}
+
+<h1>Detalle del préstamo</h1>
+
+@if (TempData["Ok"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.LoanNumber)</dt>
+            <dd class="col-sm-9">@Model.LoanNumber</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientFullName)</dt>
+            <dd class="col-sm-9">@Model.ClientFullName</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.CapitalAmount)</dt>
+            <dd class="col-sm-9">@Model.CapitalAmount.ToString("C2", culture)</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.AnnualInterestRate)</dt>
+            <dd class="col-sm-9">@Model.AnnualInterestRate.ToString("0.####")%</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.TermInMonths)</dt>
+            <dd class="col-sm-9">@Model.TermInMonths meses</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.StatusText)</dt>
+            <dd class="col-sm-9">@Model.StatusText</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.ClientStatusText)</dt>
+            <dd class="col-sm-9">@Model.ClientStatusText</dd>
+
+            <dt class="col-sm-3">@Html.DisplayNameFor(m => m.PendingAmount)</dt>
+            <dd class="col-sm-9">@Model.PendingAmount.ToString("C2", culture)</dd>
+        </dl>
+    </div>
+</div>
+
+<h2>Tabla de amortización</h2>
+
+@if (Model.Installments.Count == 0)
+{
+    <div class="alert alert-info">@LoanSuccessMessages.NoInstallments</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th class="text-center">Número de cuota</th>
+                    <th>Fecha de vencimiento</th>
+                    <th class="text-end">Valor de la cuota</th>
+                    <th class="text-end">Monto de interés</th>
+                    <th class="text-end">Monto de capital</th>
+                    <th class="text-end">Saldo pendiente</th>
+                    <th>Estado de pago</th>
+                    <th class="text-center">Indicador de atraso</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (LoanInstallmentViewModel installment in Model.Installments)
+                {
+                    <tr>
+                        <td class="text-center">@installment.InstallmentNumber</td>
+                        <td>@installment.DueDate.ToString("dd/MM/yyyy", culture)</td>
+                        <td class="text-end">@installment.InstallmentAmount.ToString("C2", culture)</td>
+                        <td class="text-end">@installment.InterestAmount.ToString("C2", culture)</td>
+                        <td class="text-end">@installment.CapitalAmount.ToString("C2", culture)</td>
+                        <td class="text-end">@installment.PendingAmount.ToString("C2", culture)</td>
+                        <td>@installment.PaymentStatusText</td>
+                        <td class="text-center">@installment.LateText</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-action="Index" class="btn btn-secondary">Volver atrás</a>

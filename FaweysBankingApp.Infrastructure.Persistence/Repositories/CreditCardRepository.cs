@@ -64,6 +64,19 @@ namespace FaweysBankingApp.Infrastructure.Persistence.Repositories
             CancellationToken cancellationToken = default)
             => DbSet.AsNoTracking().AnyAsync(card => card.ClientId == clientId, cancellationToken);
 
+        public async Task<IReadOnlyList<CardConsumption>> GetAllConsumptionsAsync(
+            int creditCardId,
+            CancellationToken cancellationToken = default)
+        {
+            return await Context.CardConsumptions
+                .AsNoTracking()
+                .Include(consumption => consumption.Commerce)
+                .Where(consumption => consumption.CreditCardId == creditCardId)
+                .OrderByDescending(consumption => consumption.CreatedAt)
+                .ThenByDescending(consumption => consumption.Id)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<PagedResult<CardConsumption>> GetPagedConsumptionsAsync(
             int creditCardId,
             int page,

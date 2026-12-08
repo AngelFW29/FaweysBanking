@@ -1,7 +1,154 @@
-﻿@{
+﻿@model FaweysBankingApp.Core.Application.ViewModels.Dashboard.AdminDashboardViewModel
+@{
     ViewData["Title"] = "Home Administrador";
+    var culture = new System.Globalization.CultureInfo("es-DO");
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome Administrador</h1>    
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-2">
+    <div>
+        <h1 class="h3 mb-1">Panel del administrador</h1>
+        <p class="text-muted mb-0">Resumen general del sistema y de las operaciones registradas.</p>
+    </div>
+</div>
+
+<h2 class="h5 text-uppercase text-muted mt-4 mb-2">Transacciones</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Total históricas</p>
+                    <i class="bi bi-arrow-left-right text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.TotalHistoricalTransactions</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Del día</p>
+                    <i class="bi bi-calendar-check text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.TodayTransactions</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 text-uppercase text-muted mt-4 mb-2">Pagos</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Total históricos</p>
+                    <i class="bi bi-cash-coin text-success fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.TotalHistoricalPayments</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Del día</p>
+                    <i class="bi bi-calendar-check text-success fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.TodayPayments</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 text-uppercase text-muted mt-4 mb-2">Clientes</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Activos</p>
+                    <i class="bi bi-person-check text-success fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.ActiveClients</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Inactivos</p>
+                    <i class="bi bi-person-dash text-secondary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.InactiveClients</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 text-uppercase text-muted mt-4 mb-2">Productos financieros</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Total activos</p>
+                    <i class="bi bi-box-seam text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.TotalFinancialProducts</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Préstamos vigentes</p>
+                    <i class="bi bi-bank text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.ActiveLoans</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Tarjetas activas</p>
+                    <i class="bi bi-credit-card text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.ActiveCreditCards</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Cuentas de ahorro activas</p>
+                    <i class="bi bi-wallet2 text-primary fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.ActiveSavingsAccounts</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 text-uppercase text-muted mt-4 mb-2">Deuda</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <p class="text-muted mb-1">Monto promedio de deuda por cliente</p>
+                    <i class="bi bi-graph-up-arrow text-danger fs-5"></i>
+                </div>
+                <p class="display-6 mb-0">@Model.AverageDebtPerClient.ToString("C2", culture)</p>
+                <p class="text-muted small mb-0">Calculado sobre clientes activos.</p>
+            </div>
+        </div>
+    </div>
 </div>

@@ -23,5 +23,9 @@ namespace FaweysBankingApp.Core.Domain.Interfaces
             int page,
             int pageSize,
             CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<CardConsumption>> GetAllConsumptionsAsync(
+            int creditCardId,
+            CancellationToken cancellationToken = default);
     }
 }

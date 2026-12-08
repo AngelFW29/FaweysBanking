@@ -27,6 +27,10 @@ namespace FaweysBankingApp.Core.Application.Interfaces
             int pageSize = 20,
             CancellationToken cancellationToken = default);
 
+        Task<CardDetailDto> GetFullDetailAsync(
+            int cardId,
+            CancellationToken cancellationToken = default);
+
         Task<CreditCardDto> GetForEditAsync(
             int cardId,
             CancellationToken cancellationToken = default);

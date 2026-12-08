@@ -112,6 +112,40 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 row => $"{row.FirstName} {row.LastName}".Trim(),
                 StringComparer.Ordinal);
         }
+        public async Task<IReadOnlyList<ClientSummaryDto>> GetClientsByIdsAsync(
+            IEnumerable<string> userIds,
+            CancellationToken cancellationToken = default)
+        {
+            if (userIds is null)
+            {
+                return [];
+            }
+
+            List<string> ids = userIds
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id.Trim())
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            if (ids.Count == 0)
+            {
+                return [];
+            }
+
+            return await _context.Users
+                .AsNoTracking()
+                .Where(user => ids.Contains(user.Id))
+                .Select(ToSummary)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<int> CountClientsAsync(
+            bool isActive,
+            CancellationToken cancellationToken = default)
+        {
+            return await ClientsQuery()
+                .CountAsync(user => user.IsActive == isActive, cancellationToken);
+        }
         public async Task<AccountHolderSummaryDto?> GetAccountHolderByIdAsync(string userId, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(userId))
@@ -124,6 +158,7 @@ namespace FaweysBankingApp.Infrastructure.Identity.Services
                 .Select(ToAccountHolderSummary)
                 .FirstOrDefaultAsync(cancellationToken);
         }
+
         private IQueryable<AppUser> ClientsQuery()
         {
             string clientRole = Roles.Cliente.ToString().ToUpperInvariant();
