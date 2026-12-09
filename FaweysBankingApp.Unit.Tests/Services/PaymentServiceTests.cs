@@ -296,7 +296,7 @@ public sealed class PaymentServiceTests
         _consumptions.Setup(r => r.FindAsync(It.IsAny<Expression<Func<CardConsumption, bool>>>(), It.IsAny<CancellationToken>(), It.IsAny<Expression<Func<CardConsumption, object>>[]>()))
             .ReturnsAsync(Array.Empty<CardConsumption>());
 
-        var result = await _sut.GetTransactionsAsync(1, page: 0, size: 100);
+        var result = await _sut.GetTransactionsAsync(1, page: 0, pageSize: 100);
 
         result.Page.Should().Be(1);
         result.PageSize.Should().Be(20);
