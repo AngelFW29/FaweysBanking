@@ -21,6 +21,14 @@ namespace FaweysBankingApp.Infrastructure.Shared.Services
         }
         public async Task<bool> SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
         {
+            // Short-circuit: si SMTP no está configurado, no intentar conectar.
+            // Se loguea warning y se devuelve false. La operación de negocio NO falla.
+            if (string.IsNullOrWhiteSpace(_settings.SmtpHost))
+            {
+                _logger.LogWarning("SMTP no configurado (SmtpHost vacío). Correo a {To} con asunto '{Subject}' omitido.", to, subject);
+                return false;
+            }
+
             try
             {
                 var message = new MimeMessage();

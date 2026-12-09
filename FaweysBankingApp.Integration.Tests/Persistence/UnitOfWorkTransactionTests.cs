@@ -1,6 +1,7 @@
 ﻿using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Core.Domain.Entities;
 using FaweysBankingApp.Infrastructure.Persistence.Repositories;
+using PersistenceUnitOfWork = FaweysBankingApp.Infrastructure.Persistence.UnitOfWork;
 using FaweysBankingApp.Integration.Tests.Common;
 using FluentAssertions;
 
@@ -15,7 +16,8 @@ public sealed class UnitOfWorkTransactionTests : IDisposable
     [Fact]
     public async Task ExecuteInTransactionAsync_Commits_WhenActionSucceeds()
     {
-        var uow = new UnitOfWork(_factory.Context);
+        var uow = new PersistenceUnitOfWork(_factory.Context);
+
 
         await uow.ExecuteInTransactionAsync(async () =>
         {
@@ -33,7 +35,8 @@ public sealed class UnitOfWorkTransactionTests : IDisposable
         _factory.Context.SavingsAccounts.Add(NewAccount("100000001", 1000m));
         await _factory.Context.SaveChangesAsync();
 
-        var uow = new UnitOfWork(_factory.Context);
+        var uow = new PersistenceUnitOfWork(_factory.Context);
+
 
         Func<Task> act = async () => await uow.ExecuteInTransactionAsync(async () =>
         {

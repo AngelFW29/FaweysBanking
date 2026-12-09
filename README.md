@@ -1,34 +1,34 @@
-ï»¿# Faweys Banking
+# Faweys Banking
 
 ## Integrantes
 
-| Integrante | MatrÃ­cula |
+| Integrante | Matrícula |
 |---|---|
 | Welinton De Jesus Corporan Fabal | 2025-1073 |
-| Yerlin Rojas GÃ¡lvez | 2021-0540 |
+| Yerlin Rojas Gálvez | 2021-0540 |
 | Angel Farrell Mosquea Rosa | 2025-1091 |
 
-## DescripciÃ³n
+## Descripción
 
-Faweys Banking es un sistema bancario desarrollado con .NET, compuesto por una aplicaciÃ³n web MVC y una API REST. Su arquitectura estÃ¡ organizada por capas y utiliza Entity Framework Core para la persistencia de datos y ASP.NET Core Identity para la gestiÃ³n de usuarios.
+Faweys Banking es un sistema bancario desarrollado con .NET, compuesto por una aplicación web MVC y una API REST. Su arquitectura está organizada por capas y utiliza Entity Framework Core para la persistencia de datos y ASP.NET Core Identity para la gestión de usuarios.
 
-El proyecto tambiÃ©n contempla Azure Functions para la ejecuciÃ³n de tareas programadas relacionadas con las cuotas de los prÃ©stamos.
+El proyecto también contempla Azure Functions para la ejecución de tareas programadas relacionadas con las cuotas de los préstamos.
 
 ## Estructura del proyecto
 
-La soluciÃ³n principal contiene los siguientes proyectos:
+La solución principal contiene los siguientes proyectos:
 
-| Proyecto | DescripciÃ³n |
+| Proyecto | Descripción |
 |---|---|
-| `FaweysBankingApp` | AplicaciÃ³n web MVC. |
+| `FaweysBankingApp` | Aplicación web MVC. |
 | `FaweysBankingApi` | API REST. |
-| `FaweysBankingApp.Core.Application` | LÃ³gica de aplicaciÃ³n. |
+| `FaweysBankingApp.Core.Application` | Lógica de aplicación. |
 | `FaweysBankingApp.Core.Domain` | Entidades y reglas del dominio. |
-| `FaweysBankingApp.Infrastructure.Identity` | GestiÃ³n de identidad y autenticaciÃ³n. |
+| `FaweysBankingApp.Infrastructure.Identity` | Gestión de identidad y autenticación. |
 | `FaweysBankingApp.Infrastructure.Persistence` | Persistencia y acceso a datos. |
 | `FaweysBankingApp.Infrastructure.Shared` | Servicios e infraestructura compartida. |
 | `FaweysBankingApp.Unit.Tests` | Pruebas unitarias. |
-| `FaweysBankingApp.Integration.Tests` | Pruebas de integraciÃ³n. |
+| `FaweysBankingApp.Integration.Tests` | Pruebas de integración. |
 | `FaweysBankingApp.Functions` | Azure Function para marcar cuotas vencidas (`MarkOverdueInstallmentsFunction`). |
 
 ## Requisitos
@@ -48,7 +48,7 @@ La soluciÃ³n principal contiene los siguientes proyectos:
 
 ### 1. Restaurar y compilar
 
-Desde el directorio raÃ­z de la soluciÃ³n:
+Desde el directorio raíz de la solución:
 
 ```powershell
 dotnet restore
@@ -63,18 +63,18 @@ Para que la WebApp funcione tanto en HTTP como en HTTPS:
 dotnet dev-certs https --trust
 ```
 
-### 3. Configurar los archivos de configuraciÃ³n
+### 3. Configurar los archivos de configuración
 
 Crear los archivos `appsettings.Development.json` en los siguientes directorios:
 
 - `FaweysBankingApp/`
 - `FaweysBankingApi/`
 
-Consultar la secciÃ³n [ConfiguraciÃ³n](#configuraciÃ³n) para conocer los valores necesarios.
+Consultar la sección [Configuración](#configuración) para conocer los valores necesarios.
 
 ### 4. Aplicar migraciones
 
-Ejecutar los siguientes comandos desde el directorio raÃ­z de la soluciÃ³n:
+Ejecutar los siguientes comandos desde el directorio raíz de la solución:
 
 ```powershell
 dotnet ef database update --context FaweysBankingAppContext --project FaweysBankingApp.Infrastructure.Persistence --startup-project FaweysBankingApp
@@ -105,19 +105,19 @@ cd FaweysBankingApi
 dotnet run
 ```
 
-Swagger estarÃ¡ disponible en:
+Swagger estará disponible en:
 
 [http://localhost:5196/swagger](http://localhost:5196/swagger)
 
 ---
 
-## ConfiguraciÃ³n
+## Configuración
 
 ### Base de datos
 
 Ambos proyectos deben utilizar la misma instancia de SQL Server y la misma base de datos: `FaweysBankingDB`.
 
-Ejemplo de configuraciÃ³n para LocalDB en `appsettings.Development.json`:
+Ejemplo de configuración para LocalDB en `appsettings.Development.json`:
 
 ```json
 {
@@ -133,9 +133,9 @@ Se utilizan dos contextos de Entity Framework Core:
 - `FaweysBankingAppContext`
 - `IdentityContext`
 
-### AutenticaciÃ³n (JWT)
+### Autenticación (JWT)
 
-La API utiliza JWT para la autenticaciÃ³n.
+La API utiliza JWT para la autenticación.
 
 Configurar `JwtSettings` en `FaweysBankingApi/appsettings.json` o `FaweysBankingApi/appsettings.Development.json`:
 
@@ -145,16 +145,16 @@ Configurar `JwtSettings` en `FaweysBankingApi/appsettings.json` o `FaweysBanking
     "Issuer": "FaweysBankingApi",
     "Audience": "FaweysBankingApiClients",
     "SecretKey": "FaweysBankingDemoSecretKey_ChangeInProduction_2026_ABCDEFGHIJ",
-    "ExpirationMinutes": 60
+    "DurationInMinutes": 60
   }
 }
 ```
 
-> **Importante:** En producciÃ³n, la `SecretKey` debe tener al menos 32 caracteres y mantenerse fuera del repositorio. Se recomienda utilizar variables de entorno o un servicio seguro de gestiÃ³n de secretos.
+> **Importante:** En producción, la `SecretKey` debe tener al menos 32 caracteres y mantenerse fuera del repositorio. Se recomienda utilizar variables de entorno o un servicio seguro de gestión de secretos.
 
-### Correo electrÃ³nico (Mailtrap)
+### Correo electrónico (Mailtrap)
 
-El sistema utiliza un servidor SMTP para el envÃ­o de notificaciones.
+El sistema utiliza un servidor SMTP para el envío de notificaciones.
 
 En desarrollo se puede configurar cualquier servidor SMTP (Mailtrap, SMTP4Dev, etc.) en `appsettings.Development.json`:
 
@@ -172,7 +172,7 @@ En desarrollo se puede configurar cualquier servidor SMTP (Mailtrap, SMTP4Dev, e
 }
 ```
 
-Si `SmtpHost` estÃ¡ vacÃ­o, la aplicaciÃ³n no envÃ­a correos, pero tampoco falla. En su lugar, se registra una advertencia (*warning*) en los logs.
+Si `SmtpHost` está vacío, la aplicación no envía correos, pero tampoco falla. En su lugar, se registra una advertencia (*warning*) en los logs.
 
 ### Azure Functions
 
@@ -189,7 +189,7 @@ El runtime utilizado es:
 dotnet-isolated
 ```
 
-> **Seguridad:** Las credenciales, claves secretas y cadenas de conexiÃ³n privadas deben mantenerse fuera del repositorio.
+> **Seguridad:** Las credenciales, claves secretas y cadenas de conexión privadas deben mantenerse fuera del repositorio.
 
 ---
 
@@ -212,11 +212,11 @@ dotnet ef database update --context IdentityContext --project FaweysBankingApp.I
 
 ---
 
-## EjecuciÃ³n
+## Ejecución
 
 Las siguientes son las URL predeterminadas de los servicios:
 
-| AplicaciÃ³n | URL por defecto |
+| Aplicación | URL por defecto |
 |---|---|
 | WebApp (HTTP) | [http://localhost:5165](http://localhost:5165) |
 | WebApp (HTTPS) | [https://localhost:7296](https://localhost:7296) |
@@ -224,26 +224,26 @@ Las siguientes son las URL predeterminadas de los servicios:
 | WebAPI (HTTPS) | [https://localhost:7002](https://localhost:7002) |
 | Swagger | [http://localhost:5196/swagger](http://localhost:5196/swagger) |
 
-> La WebApp ejecuta automÃ¡ticamente los procesos de inicializaciÃ³n de datos (*seeds*) al iniciar.
+> La WebApp ejecuta automáticamente los procesos de inicialización de datos (*seeds*) al iniciar.
 
 ## Usuarios iniciales
 
 El sistema incluye los siguientes usuarios para el entorno de desarrollo y pruebas:
 
-| Usuario | ContraseÃ±a |
+| Usuario | Contraseña |
 |---|---|
 | `admin` | `123P@$$word!` |
 | `cajero` | `123P@$$word!` |
 | `cliente` | `123P@$$word!` |
 | `commerce01` | `123P@$$word!` |
 
-> **Nota:** Estas credenciales corresponden exclusivamente al entorno de desarrollo y pruebas. No deben utilizarse en producciÃ³n.
+> **Nota:** Estas credenciales corresponden exclusivamente al entorno de desarrollo y pruebas. No deben utilizarse en producción.
 
 ---
 
 ## Pruebas
 
-Para ejecutar las pruebas unitarias y de integraciÃ³n, utilizar el siguiente comando desde el directorio raÃ­z de la soluciÃ³n:
+Para ejecutar las pruebas unitarias y de integración, utilizar el siguiente comando desde el directorio raíz de la solución:
 
 ```powershell
 dotnet test
@@ -253,27 +253,27 @@ dotnet test
 
 ## Notas finales
 
-El proyecto utiliza las siguientes tecnologÃ­as y patrones de arquitectura:
+El proyecto utiliza las siguientes tecnologías y patrones de arquitectura:
 
-- **Onion Architecture:** organizaciÃ³n de la soluciÃ³n por capas.
-- **CQRS:** separaciÃ³n de responsabilidades mediante MediatR.
+- **Onion Architecture:** organización de la solución por capas.
+- **CQRS:** separación de responsabilidades mediante MediatR.
 - **Entity Framework Core:** persistencia y acceso a datos.
-- **FluentValidation:** validaciÃ³n de datos.
-- **Serilog:** gestiÃ³n y registro de logs.
-- **JWT:** autenticaciÃ³n y autorizaciÃ³n mediante tokens.
-- **ASP.NET Core Identity:** gestiÃ³n de usuarios y autenticaciÃ³n.
+- **FluentValidation:** validación de datos.
+- **Serilog:** gestión y registro de logs.
+- **JWT:** autenticación y autorización mediante tokens.
+- **ASP.NET Core Identity:** gestión de usuarios y autenticación.
 
 ### Logs
 
-Los logs se escriben en el directorio `logs/`, utilizando archivos con extensiÃ³n `.log` y salida por consola.
+Los logs se escriben en el directorio `logs/`, utilizando archivos con extensión `.log` y salida por consola.
 
-Se evita exponer informaciÃ³n sensible en los registros.
+Se evita exponer información sensible en los registros.
 
 ### Hermes Pay
 
-El mÃ³dulo Hermes Pay permite procesar pagos con tarjeta y consultar transacciones mediante los siguientes endpoints:
+El módulo Hermes Pay permite procesar pagos con tarjeta y consultar transacciones mediante los siguientes endpoints:
 
-| MÃ©todo HTTP | Endpoint | DescripciÃ³n |
+| Método HTTP | Endpoint | Descripción |
 |---|---|---|
 | `POST` | `/api/pay/process-payment/{commerceId}` | Procesar un pago con tarjeta. |
 | `GET` | `/api/pay/get-transactions/{commerceId}` | Consultar las transacciones de un comercio. |

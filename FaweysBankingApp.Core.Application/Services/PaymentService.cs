@@ -136,10 +136,10 @@ public class PaymentService : IPaymentService
     }
 
     // ---------------- LISTAR TRANSACCIONES ----------------
-    public async Task<HermesTransactionsDto> GetTransactionsAsync(int commerceId, int page, int size)
+    public async Task<HermesTransactionsDto> GetTransactionsAsync(int commerceId, int page, int pageSize)
     {
         page = Math.Max(1, page);
-        size = size <= 0 ? 20 : Math.Min(size, 20);
+        pageSize = pageSize <= 0 ? 20 : Math.Min(pageSize, 20);
 
         var commerce = await _commerces.GetByIdAsync(commerceId)
             ?? throw new NotFoundException("El comercio no existe.");
@@ -147,7 +147,7 @@ public class PaymentService : IPaymentService
         var all = await _consumptions.FindAsync(c => c.CommerceId == commerceId);
         var ordered = all.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id).ToList();
         var total = ordered.Count;
-        var paged = ordered.Skip((page - 1) * size).Take(size).ToList();
+        var paged = ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
 
         // Cargar tarjetas asociadas en un solo paso
         var cardIds = paged.Select(c => c.CreditCardId).Distinct().ToList();
@@ -161,9 +161,9 @@ public class PaymentService : IPaymentService
         return new HermesTransactionsDto
         {
             Page = page,
-            PageSize = size,
+            PageSize = pageSize,
             TotalRecords = total,
-            TotalPages = (int)Math.Ceiling(total / (double)size),
+            TotalPages = (int)Math.Ceiling(total / (double)pageSize),
             CommerceId = commerceId,
             CommerceName = commerce.Name,
             Data = paged.Select(c => new HermesTransactionDto

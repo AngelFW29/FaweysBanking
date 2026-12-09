@@ -8,6 +8,6 @@ public sealed class GetTransactionsQueryValidator : AbstractValidator<GetTransac
     {
         RuleFor(x => x.CommerceId).GreaterThan(0);
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1);
-        RuleFor(x => x.Size).InclusiveBetween(1, 20);
+        RuleFor(x => x.PageSize).InclusiveBetween(1, 20);
     }
 }

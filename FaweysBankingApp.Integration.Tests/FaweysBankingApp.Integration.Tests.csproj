@@ -30,6 +30,7 @@
     <ProjectReference Include="..\FaweysBankingApp.Core.Domain\FaweysBankingApp.Core.Domain.csproj" />
     <ProjectReference Include="..\FaweysBankingApp.Infrastructure.Identity\FaweysBankingApp.Infrastructure.Identity.csproj" />
     <ProjectReference Include="..\FaweysBankingApp.Infrastructure.Persistence\FaweysBankingApp.Infrastructure.Persistence.csproj" />
+	  <ProjectReference Include="..\FaweysBankingApi\FaweysBankingApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

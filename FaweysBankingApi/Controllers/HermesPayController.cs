@@ -1,4 +1,4 @@
-ï»¿using System.Security.Claims;
+using System.Security.Claims;
 using FaweysBankingApp.Core.Application.Dtos.Operations;
 using FaweysBankingApp.Core.Application.Features.HermesPay.Commands;
 using FaweysBankingApp.Core.Application.Features.HermesPay.Queries;
@@ -12,11 +12,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace FaweysBankingApi.Controllers;
 
 /// <summary>
-/// Procesador de pagos Hermes Pay. Permite a los comercios cobrar con tarjeta de crÃ©dito
+/// Procesador de pagos Hermes Pay. Permite a los comercios cobrar con tarjeta de crédito
 /// y consultar sus transacciones. Los administradores pueden operar cualquier comercio.
 /// </summary>
 [ApiController]
-[Route("api/pay")]
+[Route("pay")]
 [Authorize(Roles = "Comercio,Administrador")]
 [Produces("application/json")]
 public sealed class HermesPayController : ControllerBase
@@ -31,19 +31,20 @@ public sealed class HermesPayController : ControllerBase
     }
 
     /// <summary>
-    /// Procesa un pago con tarjeta de crÃ©dito en el comercio indicado.
+    /// Procesa un pago con tarjeta de crédito en el comercio indicado.
     /// </summary>
     /// <remarks>
     /// Reglas:
     /// - Rol Comercio: <paramref name="commerceId"/> debe coincidir con el comercio del JWT; si no, 403.
     /// - Rol Administrador: puede operar cualquier <paramref name="commerceId"/>.
-    /// - Valida tarjeta activa, expiraciÃ³n, CVC por hash y crÃ©dito disponible.
+    /// - Valida tarjeta activa, expiración, CVC por hash y crédito disponible.
     /// - Registra el consumo (aprobado/rechazado) y acredita el monto en la cuenta principal del comercio.
     /// </remarks>
+    /// <param name="ct">Token de cancelación.</param>
     /// <param name="commerceId">Identificador del comercio.</param>
     /// <param name="request">Datos de la tarjeta y monto.</param>
     /// <response code="204">Pago aprobado.</response>
-    /// <response code="400">Datos invÃ¡lidos o pago rechazado.</response>
+    /// <response code="400">Datos inválidos o pago rechazado.</response>
     /// <response code="401">No autenticado.</response>
     /// <response code="403">El comercio no coincide con el JWT.</response>
     /// <response code="404">Comercio no encontrado.</response>
@@ -55,19 +56,20 @@ public sealed class HermesPayController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ProcessPayment(int commerceId, [FromBody] HermesPaymentRequest request, CancellationToken ct)
     {
-        var error = await ValidateCommerceAccessAsync(commerceId, ct);
+        var (resolvedId, error) = await ResolveCommerceIdAsync(commerceId, ct);
         if (error is not null) return error;
 
-        await _mediator.Send(new ProcessPaymentCommand(commerceId, request), ct);
+        await _mediator.Send(new ProcessPaymentCommand(resolvedId, request), ct);
         return NoContent();
     }
 
     /// <summary>
     /// Lista las transacciones (consumos) del comercio, paginadas.
     /// </summary>
+    /// <param name="ct">Token de cancelación.</param>
     /// <param name="commerceId">Identificador del comercio.</param>
-    /// <param name="page">PÃ¡gina (1-based). Default 1.</param>
-    /// <param name="size">TamaÃ±o de pÃ¡gina (mÃ¡x 20). Default 20.</param>
+    /// <param name="page">Página (1-based). Default 1.</param>
+    /// <param name="pageSize">Tamaño de página (máx 20). Default 20.</param>
     /// <response code="200">Listado paginado.</response>
     /// <response code="401">No autenticado.</response>
     /// <response code="403">El comercio no coincide con el JWT.</response>
@@ -77,41 +79,33 @@ public sealed class HermesPayController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetTransactions(
-    int commerceId,
-    [FromQuery] int page = 1,
-    [FromQuery] int size = 20,
-    CancellationToken ct = default)
+    public async Task<IActionResult> GetTransactions(int commerceId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
     {
-        var error = await ValidateCommerceAccessAsync(commerceId, ct);
+        var (resolvedId, error) = await ResolveCommerceIdAsync(commerceId, ct);
         if (error is not null) return error;
 
-        var result = await _mediator.Send(new GetTransactionsQuery(commerceId, page, size), ct);
+        var result = await _mediator.Send(new GetTransactionsQuery(resolvedId, page, pageSize), ct);
         return Ok(result);
     }
 
     /// <summary>
-    /// Verifica que el usuario autenticado pueda operar el commerceId solicitado.
-    /// - Comercio: solo su propio commerceId (extraÃ­do del AppUser.CommerceId).
-    /// - Administrador: cualquier commerceId.
+    /// Resuelve el commerceId efectivo según el rol:
+    /// - Administrador: usa el de la URL.
+    /// - Comercio: usa el del JWT (ignora el de la URL, según PDF).
     /// </summary>
-    private async Task<IActionResult?> ValidateCommerceAccessAsync(int commerceId, CancellationToken ct)
+    private async Task<(int CommerceId, IActionResult? Error)> ResolveCommerceIdAsync(
+        int urlCommerceId, CancellationToken ct)
     {
-        // Admin: cualquier comercio
-        if (User.IsInRole("Administrador")) return null;
+        if (User.IsInRole("Administrador"))
+            return (urlCommerceId, null);
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+        if (string.IsNullOrEmpty(userId)) return (0, Unauthorized());
 
-        // Comercio: solo si el comercio pertenece al usuario autenticado
-        var owned = await _commerces.FindAsync(
-            c => c.UserId == userId && c.IsActive,
-            ct);
-
+        var owned = await _commerces.FindAsync(c => c.UserId == userId && c.IsActive, ct);
         var commerce = owned.FirstOrDefault();
-        if (commerce is null || commerce.Id != commerceId)
-            return Forbid();
+        if (commerce is null) return (0, Forbid());
 
-        return null;
+        return (commerce.Id, null);   // ignora urlCommerceId
     }
 }

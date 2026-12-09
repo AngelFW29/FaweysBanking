@@ -5,6 +5,7 @@ using FaweysBankingApp.Core.Application.Services;
 using FaweysBankingApp.Core.Domain.Common.Enums;
 using FaweysBankingApp.Core.Domain.Entities;
 using FaweysBankingApp.Infrastructure.Persistence.Repositories;
+using PersistenceUnitOfWork = FaweysBankingApp.Infrastructure.Persistence.UnitOfWork;
 using FaweysBankingApp.Integration.Tests.Common;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -28,7 +29,8 @@ public sealed class BankingServiceIntegrationTests : IDisposable
         var loanRepo = new GenericRepository<Loan>(_factory.Context);
         var installmentRepo = new GenericRepository<LoanInstallment>(_factory.Context);
         var consumptionRepo = new GenericRepository<CardConsumption>(_factory.Context);
-        var uow = new UnitOfWork(_factory.Context);
+        var uow = new PersistenceUnitOfWork(_factory.Context);
+
 
         var emailMock = new Mock<IEmailService>();
         emailMock

@@ -29,8 +29,8 @@ public sealed class GetTransactionsQueryValidatorTests
     [InlineData(-1)]
     [InlineData(21)]
     [InlineData(100)]
-    public void Validate_InvalidSize_Fails(int size) =>
-        _sut.Validate(new GetTransactionsQuery(1, 1, size)).IsValid.Should().BeFalse();
+    public void Validate_InvalidPageSize_Fails(int pageSize) =>
+        _sut.Validate(new GetTransactionsQuery(1, 1, pageSize)).IsValid.Should().BeFalse();
 
     [Fact]
     public void Validate_Size20_Passes() =>

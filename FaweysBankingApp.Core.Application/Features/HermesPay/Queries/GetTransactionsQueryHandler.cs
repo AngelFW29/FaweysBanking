@@ -10,5 +10,5 @@ public sealed class GetTransactionsQueryHandler : IRequestHandler<GetTransaction
     public GetTransactionsQueryHandler(IPaymentService paymentService) => _paymentService = paymentService;
 
     public Task<HermesTransactionsDto> Handle(GetTransactionsQuery request, CancellationToken cancellationToken)
-        => _paymentService.GetTransactionsAsync(request.CommerceId, request.Page, request.Size);
+        => _paymentService.GetTransactionsAsync(request.CommerceId, request.Page, request.PageSize);
 }
